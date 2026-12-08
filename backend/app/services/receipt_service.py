@@ -118,7 +118,7 @@ class ReceiptService:
                 "elapsed_ms": result.elapsed_ms, "mean": result.mean_confidence, "messages": [],
             }
         except (OcrUnavailableError, Exception) as exc:  # any OCR failure falls back to manual entry
-            logger.warning("OCR failed: %s", exc)
+            logger.warning("OCR failed: %r", exc)
             return {
                 "text": "", "engine": engine.name, "available": False, "elapsed_ms": None, "mean": None,
                 "messages": ["OCR could not read this image; please type the receipt fields manually."],

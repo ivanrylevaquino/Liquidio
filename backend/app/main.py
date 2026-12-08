@@ -83,7 +83,9 @@ def health_check():
     return {
         "status": "healthy",
         "system": "Liquidio DOST CIT-U",
-        "storage_mode": settings.STORAGE_MODE
+        "storage_mode": settings.STORAGE_MODE,
+        # Set by Render at runtime: shows which commit is live (empty when run elsewhere)
+        "commit": os.environ.get("RENDER_GIT_COMMIT", "")[:7],
     }
 
 # Demo mode static file serving:
