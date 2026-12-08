@@ -61,7 +61,7 @@ def test_manual_expense_requires_auth(client):
 
 
 def test_create_manual_expense_success_and_deducts_balance(client, create_user, db_session):
-    user = create_user("exp_user", "USER", "password123")
+    user = create_user("exp_user", "ADMIN", "password123")
     headers = get_auth_header(client, "exp_user", "password123")
     project, line_item = setup_project_and_item(client, headers)
 
@@ -121,7 +121,7 @@ def test_create_manual_expense_success_and_deducts_balance(client, create_user, 
 
 
 def test_validation_flags_save_expense_without_rejecting(client, create_user, db_session):
-    create_user("flag_user", "USER", "password123")
+    create_user("flag_user", "ADMIN", "password123")
     headers = get_auth_header(client, "flag_user", "password123")
     project, line_item = setup_project_and_item(client, headers, code="DOST-EXP-FLAG")
 
@@ -160,7 +160,7 @@ def test_validation_flags_save_expense_without_rejecting(client, create_user, db
 
 
 def test_manual_expense_4xx_rejections(client, create_user):
-    create_user("err_user", "USER", "password123")
+    create_user("err_user", "ADMIN", "password123")
     headers = get_auth_header(client, "err_user", "password123")
     project_a, _ = setup_project_and_item(client, headers, code="DOST-EXP-A")
     _, item_b = setup_project_and_item(client, headers, code="DOST-EXP-B")
@@ -210,7 +210,7 @@ def test_manual_expense_4xx_rejections(client, create_user):
 
 
 def test_list_and_get_expenses_scoped_by_project(client, create_user):
-    create_user("scope_user", "USER", "password123")
+    create_user("scope_user", "ADMIN", "password123")
     headers = get_auth_header(client, "scope_user", "password123")
     project_a, item_a = setup_project_and_item(client, headers, code="DOST-SCOPE-A")
     project_b, _ = setup_project_and_item(client, headers, code="DOST-SCOPE-B")
@@ -247,7 +247,7 @@ def test_list_and_get_expenses_scoped_by_project(client, create_user):
 
 
 def test_manual_expense_rolls_back_on_audit_failure(client, create_user, db_session, monkeypatch):
-    create_user("rb_user", "USER", "password123")
+    create_user("rb_user", "ADMIN", "password123")
     headers = get_auth_header(client, "rb_user", "password123")
     project, line_item = setup_project_and_item(client, headers, code="DOST-ROLLBACK")
 

@@ -17,8 +17,9 @@ from backend.app.models import Base
 # access to the values within the .ini file in use.
 config = context.config
 
-# Dynamically set the database URL from application configuration (.env / env var)
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+# Dynamically set the database URL from application configuration (.env / env var).
+# '%' (URL-encoded passwords) must be doubled for the ini-file parser.
+config.set_main_option("sqlalchemy.url", settings.DATABASE_URL.replace("%", "%%"))
 
 # Interpret the config file for Python logging.
 if config.config_file_name is not None:
@@ -62,6 +63,27 @@ def run_migrations_online() -> None:
 
         with context.begin_transaction():
             context.run_migrations()
+            if connection.dialect.name == "postgresql":
+                enable_row_level_security(connection)
+
+
+def enable_row_level_security(connection) -> None:
+    """
+    Supabase publishes every table in the public schema through its REST API (anon key).
+    Row Level Security with no policies closes that door; the app connects as the table
+    owner, which RLS does not restrict. Runs after every migration, so new tables are covered.
+    """
+    connection.exec_driver_sql(
+        """
+        DO $$
+        DECLARE r record;
+        BEGIN
+          FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = current_schema() LOOP
+            EXECUTE 'ALTER TABLE ' || quote_ident(r.tablename) || ' ENABLE ROW LEVEL SECURITY';
+          END LOOP;
+        END $$;
+        """
+    )
 
 if context.is_offline_mode():
     run_migrations_offline()

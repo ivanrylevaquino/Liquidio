@@ -1,0 +1,6 @@
+# Optional OCR engines (REQ-201). Without these the app still runs; staff type receipt fields manually.
+# RapidOCR: PaddleOCR models on ONNX Runtime, no system packages needed.
+rapidocr-onnxruntime>=1.2.3
+# Tesseract baseline used by scripts/ocr_benchmark.py (also needs the tesseract binary:
+# Arch: pacman -S tesseract tesseract-data-eng | Windows: UB-Mannheim installer).
+pytesseract>=0.3.10

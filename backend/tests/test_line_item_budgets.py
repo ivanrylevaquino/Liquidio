@@ -29,7 +29,7 @@ def test_project(db_session):
     return ProjectRepository.create(db_session, p)
 
 def test_create_line_item_success_and_initial_balances(client, create_user, test_project, db_session):
-    u = create_user("budget_mgr", "USER", "password123")
+    u = create_user("budget_mgr", "ADMIN", "password123")
     headers = get_auth_header(client, "budget_mgr", "password123")
 
     res = client.post(
@@ -62,7 +62,7 @@ def test_create_line_item_success_and_initial_balances(client, create_user, test
     assert details["after"]["dost_allotment"] == "200000.00"
 
 def test_negative_allotment_rejected(client, create_user, test_project):
-    create_user("budget_mgr", "USER", "password123")
+    create_user("budget_mgr", "ADMIN", "password123")
     headers = get_auth_header(client, "budget_mgr", "password123")
 
     res = client.post(
@@ -78,7 +78,7 @@ def test_negative_allotment_rejected(client, create_user, test_project):
     assert res.status_code in [400, 422]
 
 def test_duplicate_item_code_in_same_project_rejected(client, create_user, test_project):
-    create_user("budget_mgr", "USER", "password123")
+    create_user("budget_mgr", "ADMIN", "password123")
     headers = get_auth_header(client, "budget_mgr", "password123")
 
     payload = {
@@ -96,7 +96,7 @@ def test_duplicate_item_code_in_same_project_rejected(client, create_user, test_
     assert "already exists" in res2.json()["detail"].lower()
 
 def test_cross_project_isolation(client, create_user, test_project, db_session):
-    create_user("budget_mgr", "USER", "password123")
+    create_user("budget_mgr", "ADMIN", "password123")
     headers = get_auth_header(client, "budget_mgr", "password123")
 
     # Create Line item in test_project
@@ -140,7 +140,7 @@ def test_cross_project_isolation(client, create_user, test_project, db_session):
     assert res_cross_put.status_code == 404
 
 def test_update_line_item_recomputes_remaining(client, create_user, test_project, db_session):
-    u = create_user("budget_mgr", "USER", "password123")
+    u = create_user("budget_mgr", "ADMIN", "password123")
     headers = get_auth_header(client, "budget_mgr", "password123")
 
     # 1. Create line item
@@ -215,7 +215,7 @@ def test_update_line_item_recomputes_remaining(client, create_user, test_project
     assert details["after"]["dost_allotment"] == "150000.00"
 
 def test_refuse_allotment_reduction_below_spent(client, create_user, test_project, db_session):
-    u = create_user("budget_mgr", "USER", "password123")
+    u = create_user("budget_mgr", "ADMIN", "password123")
     headers = get_auth_header(client, "budget_mgr", "password123")
 
     res = client.post(
@@ -271,7 +271,7 @@ def test_project_total_overrun_warning(client, create_user, test_project):
     If the sum of line items exceeds project totals, return a warning but still save.
     test_project has total_dost_budget = 500,000.00.
     """
-    create_user("budget_mgr", "USER", "password123")
+    create_user("budget_mgr", "ADMIN", "password123")
     headers = get_auth_header(client, "budget_mgr", "password123")
 
     res = client.post(

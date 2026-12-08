@@ -1,0 +1,42 @@
+# Render Blueprint: New > Blueprint > pick this repository. Values marked sync: false are
+# asked for in the dashboard (they are secrets or depend on your accounts).
+services:
+  - type: web
+    name: liquidio
+    runtime: docker
+    plan: free            # 512 MB RAM, sleeps after 15 min idle; OCR uses the low-memory profile below
+    region: singapore     # closest Render region to Cebu; create the Supabase project in Singapore too
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL         # Supabase > Connect > Session pooler URI (port 5432)
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FORCE_HTTPS
+        value: "true"
+      - key: STORAGE_MODE         # Render's disk is wiped on restart: keep receipts in Google Drive
+        value: drive
+      - key: LOCAL_STORAGE_DIR
+        value: /app/backend/uploads/receipts
+      - key: GDRIVE_CLIENT_ID
+        sync: false
+      - key: GDRIVE_CLIENT_SECRET
+        sync: false
+      - key: GDRIVE_REFRESH_TOKEN
+        sync: false
+      - key: OCR_ENGINE
+        value: auto
+      - key: OCR_MAX_SIDE
+        value: "1600"
+      - key: OCR_DET_LIMIT
+        value: "960"
+      - key: OCR_THREADS
+        value: "1"
+      - key: MAX_UPLOAD_MB
+        value: "10"
+      - key: CORS_ORIGINS         # only if the frontend is on Vercel, e.g. https://liquidio.vercel.app
+        sync: false
+      - key: GEMINI_API_KEY       # optional (REQ-408); leave empty for the template summary
+        sync: false

@@ -57,3 +57,35 @@ def get_current_user(
             detail="User account is deactivated"
         )
     return user
+
+
+# ------------------------------------------------------------------------------
+# Role-based access control (REQ-402)
+# ------------------------------------------------------------------------------
+ROLE_ENCODER = "ENCODER"
+ROLE_APPROVER = "APPROVER"
+ROLE_ADMIN = "ADMIN"
+ALL_ROLES = (ROLE_ENCODER, ROLE_APPROVER, ROLE_ADMIN)
+
+
+def require_roles(*allowed_roles: str):
+    """
+    Dependency factory: allows the request only if the authenticated user's role
+    is one of allowed_roles. Usage: Depends(require_roles(ROLE_ADMIN)).
+    """
+    allowed = set(allowed_roles)
+
+    def _checker(current_user: User = Depends(get_current_user)) -> User:
+        if current_user.role not in allowed:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Your role ({current_user.role}) is not allowed to perform this action."
+            )
+        return current_user
+
+    return _checker
+
+
+def client_ip_of(request) -> str | None:
+    """Return the caller's IP address for audit logging."""
+    return request.client.host if request.client else None

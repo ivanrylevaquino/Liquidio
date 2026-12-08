@@ -5,6 +5,9 @@ import BudgetConfigView from '../views/BudgetConfigView.vue'
 import ExpenseEntryView from '../views/ExpenseEntryView.vue'
 import { useAuthStore } from '../stores/auth'
 
+const ALL = ['ENCODER', 'APPROVER', 'ADMIN']
+const REVIEWERS = ['APPROVER', 'ADMIN']
+
 const routes = [
   {
     path: '/',
@@ -14,49 +17,66 @@ const routes = [
       return auth.isAuthenticated ? auth.getHomeRoute() : '/login'
     }
   },
+  { path: '/login', name: 'Login', component: LoginView, meta: { guestOnly: true } },
+  { path: '/projects', name: 'Projects', component: ProjectUserView, meta: { requiresAuth: true, roles: ALL } },
+  { path: '/budgets', name: 'Budgets', component: BudgetConfigView, meta: { requiresAuth: true, roles: ALL } },
+  { path: '/projects/:id/budget', name: 'ProjectBudget', component: BudgetConfigView, meta: { requiresAuth: true, roles: ALL } },
+  { path: '/expenses', name: 'Expenses', component: ExpenseEntryView, meta: { requiresAuth: true, roles: ALL } },
   {
-    path: '/login',
-    name: 'Login',
-    component: LoginView,
-    meta: { guestOnly: true }
+    path: '/expenses/scan',
+    name: 'ScanReceipt',
+    component: () => import('../views/ReceiptCaptureView.vue'),
+    meta: { requiresAuth: true, roles: ['ENCODER', 'ADMIN'] }
   },
   {
-    path: '/projects',
-    name: 'Projects',
-    component: ProjectUserView,
-    meta: { requiresAuth: true }
+    path: '/approvals',
+    name: 'Approvals',
+    component: () => import('../views/ApprovalQueueView.vue'),
+    meta: { requiresAuth: true, roles: REVIEWERS }
   },
   {
-    path: '/budgets',
-    name: 'Budgets',
-    component: BudgetConfigView,
-    meta: { requiresAuth: true }
+    path: '/activity-log',
+    name: 'ActivityLog',
+    component: () => import('../views/ActivityLogView.vue'),
+    meta: { requiresAuth: true, roles: REVIEWERS }
   },
   {
-    path: '/projects/:id/budget',
-    name: 'ProjectBudget',
-    component: BudgetConfigView,
-    meta: { requiresAuth: true }
+    path: '/reports',
+    name: 'Reports',
+    component: () => import('../views/ReportGeneratorView.vue'),
+    meta: { requiresAuth: true, roles: ALL }
   },
   {
-    path: '/expenses',
-    name: 'Expenses',
-    component: ExpenseEntryView,
-    meta: { requiresAuth: true }
+    path: '/reports/:id',
+    name: 'ReportDetail',
+    component: () => import('../views/ReportDetailView.vue'),
+    meta: { requiresAuth: true, roles: ALL }
   },
   {
     path: '/dashboard',
     name: 'Dashboard',
-    component: {
-      template: `
-        <div style="background: white; padding: 2rem; border-radius: 8px; border: 1px solid #e2e8f0;">
-          <h2 style="color: #800000; margin-bottom: 0.5rem;">Budget Tracking Dashboard</h2>
-          <p style="color: #64748b;">Budget vs. Actual monitoring (UC-1.3) will be connected in Step 6.</p>
-        </div>
-      `
-    },
-    meta: { requiresAuth: true }
-  }
+    component: () => import('../views/DashboardView.vue'),
+    meta: { requiresAuth: true, roles: ALL }
+  },
+  {
+    path: '/rules',
+    name: 'Rules',
+    component: () => import('../views/RulesView.vue'),
+    meta: { requiresAuth: true, roles: ALL }
+  },
+  {
+    path: '/evaluation',
+    name: 'Evaluation',
+    component: () => import('../views/EvaluationView.vue'),
+    meta: { requiresAuth: true, roles: REVIEWERS }
+  },
+  {
+    path: '/survey',
+    name: 'Survey',
+    component: () => import('../views/SusSurveyView.vue'),
+    meta: { requiresAuth: true, roles: ALL }
+  },
+  { path: '/:pathMatch(.*)*', redirect: '/' }
 ]
 
 const router = createRouter({
@@ -64,7 +84,7 @@ const router = createRouter({
   routes
 })
 
-// Navigation guard ensuring only authenticated active users access protected routes
+// Navigation guard: authenticated users only, and only the routes their role allows (REQ-402)
 router.beforeEach((to, from, next) => {
   const authStore = useAuthStore()
 
@@ -74,6 +94,10 @@ router.beforeEach((to, from, next) => {
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     return next({ path: '/login', query: { redirect: to.fullPath } })
+  }
+
+  if (to.meta.roles && authStore.isAuthenticated && !authStore.hasRole(...to.meta.roles)) {
+    return next(authStore.getHomeRoute())
   }
 
   next()

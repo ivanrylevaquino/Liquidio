@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAuthStore } from '../stores/auth'
+import { useAuthStore, ROLE_LABELS } from '../stores/auth'
 import { apiFetch } from '../services/api'
 
 const router = useRouter()
@@ -32,8 +32,10 @@ const userForm = ref({
   username: '',
   full_name: '',
   password: '',
-  email: ''
+  email: '',
+  role: 'ENCODER'
 })
+const isAdmin = computed(() => authStore.hasRole('ADMIN'))
 
 const activeUserCount = computed(() => users.value.filter(u => u.is_active).length)
 
@@ -102,11 +104,30 @@ async function handleCreateUser() {
     }
     successMessage.value = `User '${data.username}' created successfully.`
     showUserModal.value = false
-    userForm.value = { username: '', full_name: '', password: '', email: '' }
+    userForm.value = { username: '', full_name: '', password: '', email: '', role: 'ENCODER' }
     await fetchUsers()
   } catch (err) {
     errorMessage.value = err.message
   }
+}
+
+async function handleRoleChange(user, role) {
+  errorMessage.value = ''
+  successMessage.value = ''
+  try {
+    const res = await apiFetch(`/api/users/${user.id}/role`, {
+      method: 'PUT',
+      body: JSON.stringify({ role })
+    })
+    const data = await res.json()
+    if (!res.ok) {
+      throw new Error(data.detail || 'Failed to change role')
+    }
+    successMessage.value = `${data.username} is now ${ROLE_LABELS[data.role]}.`
+  } catch (err) {
+    errorMessage.value = err.message
+  }
+  await fetchUsers()
 }
 
 async function handleDeactivateUser(user) {
@@ -148,7 +169,7 @@ function goToBudgetConfig(projectId) {
 
 onMounted(async () => {
   isLoading.value = true
-  await Promise.all([fetchProjects(), fetchUsers()])
+  await Promise.all([fetchProjects(), isAdmin.value ? fetchUsers() : Promise.resolve()])
   isLoading.value = false
 })
 </script>
@@ -158,7 +179,7 @@ onMounted(async () => {
     <div class="page-header">
       <div>
         <h1 class="page-title">Management Console</h1>
-        <p class="page-subtitle">Configure research projects and institutional user accounts</p>
+        <p class="page-subtitle">{{ isAdmin ? 'Configure research projects and institutional user accounts' : 'Research projects you can encode and report on' }}</p>
       </div>
 
       <div class="tab-controls">
@@ -170,6 +191,7 @@ onMounted(async () => {
           Projects ({{ projects.length }})
         </button>
         <button
+          v-if="isAdmin"
           class="tab-btn"
           :class="{ active: activeTab === 'users' }"
           @click="activeTab = 'users'"
@@ -191,13 +213,13 @@ onMounted(async () => {
     <div v-if="activeTab === 'projects'" class="tab-content">
       <div class="section-actions">
         <h2>Research Projects</h2>
-        <button @click="showProjectModal = !showProjectModal" class="btn-primary">
+        <button v-if="isAdmin" @click="showProjectModal = !showProjectModal" class="btn-primary">
           {{ showProjectModal ? 'Cancel' : '+ New Project' }}
         </button>
       </div>
 
       <!-- New Project Form Card -->
-      <div v-if="showProjectModal" class="form-card">
+      <div v-if="showProjectModal && isAdmin" class="form-card">
         <h3>Create New Project Profile</h3>
         <form @submit.prevent="handleCreateProject" class="grid-form">
           <div class="form-group">
@@ -269,7 +291,7 @@ onMounted(async () => {
     </div>
 
     <!-- USERS TAB -->
-    <div v-if="activeTab === 'users'" class="tab-content">
+    <div v-if="activeTab === 'users' && isAdmin" class="tab-content">
       <div class="section-actions">
         <h2>Institutional Accounts</h2>
         <button @click="showUserModal = !showUserModal" class="btn-primary">
@@ -280,7 +302,7 @@ onMounted(async () => {
       <!-- New User Form Card -->
       <div v-if="showUserModal" class="form-card">
         <h3>Create New User Account</h3>
-        <p class="form-hint">All users share unified permissions. Minimum password length is 8 characters.</p>
+        <p class="form-hint">Encoders record expenses, Approvers (Project Head) review them and edit budgets, Administrators manage projects, users and rules. Minimum password length is 8 characters.</p>
         <form @submit.prevent="handleCreateUser" class="grid-form">
           <div class="form-group">
             <label>Username *</label>
@@ -298,6 +320,12 @@ onMounted(async () => {
             <label>Email (optional)</label>
             <input type="email" v-model="userForm.email" placeholder="user@cit.edu" />
           </div>
+          <div class="form-group">
+            <label>Role *</label>
+            <select v-model="userForm.role" required>
+              <option v-for="(label, value) in ROLE_LABELS" :key="value" :value="value">{{ label }}</option>
+            </select>
+          </div>
           <div class="full-width form-actions">
             <button type="submit" class="btn-primary">Create User Account</button>
           </div>
@@ -312,6 +340,7 @@ onMounted(async () => {
               <th>Username</th>
               <th>Full Name</th>
               <th>Email</th>
+              <th>Role</th>
               <th>Status</th>
               <th>Action</th>
             </tr>
@@ -321,6 +350,16 @@ onMounted(async () => {
               <td class="font-bold">{{ u.username }}</td>
               <td>{{ u.full_name }}</td>
               <td class="text-sm text-muted">{{ u.email || '—' }}</td>
+              <td>
+                <select
+                  :value="u.role"
+                  :disabled="!u.is_active"
+                  @change="handleRoleChange(u, $event.target.value)"
+                  :aria-label="`Role of ${u.username}`"
+                >
+                  <option v-for="(label, value) in ROLE_LABELS" :key="value" :value="value">{{ value }}</option>
+                </select>
+              </td>
               <td>
                 <span class="status-badge" :class="u.is_active ? 'badge-active' : 'badge-inactive'">
                   {{ u.is_active ? 'Active' : 'Deactivated' }}

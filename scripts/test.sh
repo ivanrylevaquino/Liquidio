@@ -54,6 +54,7 @@ fi
 
 # 2. Configure Isolated Test Environment Variables
 export DATABASE_URL="sqlite:///$TEMP_DB"
+export TEST_DATABASE_URL="$DATABASE_URL"
 export JWT_SECRET="test-throwaway-jwt-secret-liquidio-2026"
 export PYTHONPATH="$REPO_ROOT"
 

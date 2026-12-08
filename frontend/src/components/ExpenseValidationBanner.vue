@@ -7,6 +7,10 @@ defineProps({
   expense: {
     type: Object,
     default: null
+  },
+  notices: {
+    type: Array,
+    default: () => []
   }
 })
 </script>
@@ -42,10 +46,19 @@ defineProps({
     >
       All compliance checks passed with no warnings.
     </div>
+
+    <div v-if="notices && notices.length > 0" class="notice-section">
+      <span v-for="(n, idx) in notices" :key="'n-' + idx">{{ n }} </span>
+    </div>
   </div>
 </template>
 
 <style scoped>
+.notice-section {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: #1e40af;
+}
 .validation-banner {
   border-radius: 8px;
   padding: 1rem 1.25rem;

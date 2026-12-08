@@ -4,6 +4,7 @@ from sqlalchemy import select, func
 from typing import List, Dict
 from backend.app.models.line_item_budget import LineItemBudget
 from backend.app.models.split_allocation import SplitAllocation
+from backend.app.models.expense import Expense
 
 class LineItemBudgetRepository:
     """
@@ -43,19 +44,23 @@ class LineItemBudgetRepository:
     def get_spent_amounts(db: Session, line_item_id: int) -> Dict[str, Decimal]:
         """
         Aggregate spent amounts from split_allocations charged to this line item.
+        Splits of REJECTED expenses no longer consume the budget.
         Returns dict with spent_dost and spent_citu.
         """
-        stmt_dost = select(func.coalesce(func.sum(SplitAllocation.allocated_amount), 0)).where(
-            SplitAllocation.line_item_id == line_item_id,
-            SplitAllocation.funding_source == "DOST_REIMBURSABLE"
-        )
-        spent_dost = Decimal(str(db.execute(stmt_dost).scalar()))
+        def _sum(source: str) -> Decimal:
+            stmt = (
+                select(func.coalesce(func.sum(SplitAllocation.allocated_amount), 0))
+                .join(Expense, Expense.id == SplitAllocation.expense_id)
+                .where(
+                    SplitAllocation.line_item_id == line_item_id,
+                    SplitAllocation.funding_source == source,
+                    Expense.status != "REJECTED",
+                )
+            )
+            return Decimal(str(db.execute(stmt).scalar()))
 
-        stmt_citu = select(func.coalesce(func.sum(SplitAllocation.allocated_amount), 0)).where(
-            SplitAllocation.line_item_id == line_item_id,
-            SplitAllocation.funding_source == "CITU_COUNTERPART"
-        )
-        spent_citu = Decimal(str(db.execute(stmt_citu).scalar()))
+        spent_dost = _sum("DOST_REIMBURSABLE")
+        spent_citu = _sum("CITU_COUNTERPART")
 
         return {
             "spent_dost": spent_dost,

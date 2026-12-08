@@ -5,6 +5,17 @@
 *.db
 *.sqlite3
 
+# Receipt images and generated files (personal financial data)
+backend/uploads/
+ocr_benchmark_results.csv
+
+# TLS keys and Google credentials
+certs/
+*.pem
+*.key
+client_secret*.json
+service-account*.json
+
 # Python
 __pycache__/
 *.pyc
@@ -21,3 +32,6 @@ frontend/dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Old drafts and superseded documents kept locally, not in the repository
+Documents/archive/
