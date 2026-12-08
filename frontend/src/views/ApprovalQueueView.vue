@@ -1,0 +1,146 @@
+<script setup>
+// UC-4.3 review queue: filter tabs, receipt + details drawer, batch approval of compliant items.
+import { ref, computed, onMounted, watch } from 'vue'
+import { apiJson } from '../services/api'
+import { useAuthStore } from '../stores/auth'
+import { formatPhp, FUNDING_LABELS, STATUS_LABELS } from '../utils/format'
+import ExpenseDetailDrawer from '../components/ExpenseDetailDrawer.vue'
+
+const authStore = useAuthStore()
+const projects = ref([])
+const projectId = ref('')
+const status = ref('PENDING_REVIEW')
+const items = ref([])
+const counts = ref({})
+const selected = ref([])
+const detailId = ref(null)
+const loading = ref(false)
+const error = ref('')
+const notice = ref('')
+
+const selectable = computed(() => items.value.filter(e => e.status === 'PENDING_REVIEW' && e.is_valid_receipt && e.encoded_by_id !== authStore.user?.id))
+const allSelected = computed(() => selectable.value.length > 0 && selectable.value.every(e => selected.value.includes(e.id)))
+
+async function load() {
+  loading.value = true
+  error.value = ''
+  try {
+    const q = new URLSearchParams({ status: status.value })
+    if (projectId.value) q.set('project_id', projectId.value)
+    const data = await apiJson(`/api/approvals?${q}`)
+    items.value = data.items
+    counts.value = data.counts
+    selected.value = selected.value.filter(id => items.value.some(e => e.id === id))
+  } catch (e) {
+    error.value = e.message
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(async () => {
+  try { projects.value = await apiJson('/api/projects') } catch { /* list stays empty */ }
+  load()
+})
+watch([status, projectId], () => { selected.value = []; load() })
+
+function projectCode(id) {
+  return projects.value.find(p => p.id === id)?.project_code || `#${id}`
+}
+
+function toggleAll() {
+  selected.value = allSelected.value ? [] : selectable.value.map(e => e.id)
+}
+
+async function batchApprove() {
+  notice.value = ''
+  error.value = ''
+  try {
+    const data = await apiJson('/api/approvals/batch-approve', { method: 'POST', body: JSON.stringify({ expense_ids: selected.value }) })
+    notice.value = `${data.approved} approved` + (data.skipped ? `, ${data.skipped} skipped (${data.results.filter(r => !r.ok).map(r => `#${r.expense_id}: ${r.detail}`).join('; ')})` : '.')
+    selected.value = []
+    load()
+  } catch (e) {
+    error.value = e.message
+  }
+}
+
+function fundingText(exp) {
+  if (exp.splits.length <= 1) return FUNDING_LABELS[exp.funding_source] || '—'
+  return 'Split: ' + exp.splits.map(s => `${s.funding_source === 'DOST_REIMBURSABLE' ? 'DOST' : s.funding_source === 'CITU_COUNTERPART' ? 'CIT-U' : 'Personal'} ₱${formatPhp(s.allocated_amount)}`).join(' · ')
+}
+</script>
+
+<template>
+  <div class="page">
+    <div class="page-head">
+      <div>
+        <h2>Review Queue</h2>
+        <p class="subtitle">Open an expense to see its receipt, compliance checks and splits, then approve, return or reject it.</p>
+      </div>
+      <div class="toolbar">
+        <select v-model="projectId" class="select select-inline" aria-label="Project">
+          <option value="">All projects</option>
+          <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.project_code }} — {{ p.title }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button v-for="s in ['PENDING_REVIEW', 'RETURNED', 'APPROVED', 'REJECTED', 'LIQUIDATED']" :key="s" type="button"
+        class="tab" :class="{ active: status === s }" @click="status = s">
+        {{ STATUS_LABELS[s] }} ({{ counts[s] || 0 }})
+      </button>
+    </div>
+
+    <div v-if="error" class="alert alert-error">{{ error }}</div>
+    <div v-if="notice" class="alert alert-ok">{{ notice }}</div>
+
+    <div class="card">
+      <div v-if="status === 'PENDING_REVIEW' && selectable.length" class="toolbar" style="margin-bottom: 0.6rem">
+        <button type="button" class="btn btn-success" :disabled="!selected.length" @click="batchApprove">Approve selected ({{ selected.length }})</button>
+        <span class="small muted">Only compliant expenses encoded by someone else can be batch-approved; flagged ones need an individual override.</span>
+      </div>
+      <div v-if="loading && !items.length" class="empty">Loading…</div>
+      <div v-else-if="!items.length" class="empty">Nothing in this queue.</div>
+      <div v-else class="table-wrap" :style="{ opacity: loading ? 0.6 : 1 }">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th v-if="status === 'PENDING_REVIEW'"><input type="checkbox" :checked="allSelected" @change="toggleAll" aria-label="Select all compliant" /></th>
+              <th>Project</th>
+              <th>Date</th>
+              <th>Vendor</th>
+              <th>OR / Invoice</th>
+              <th>Funding</th>
+              <th class="num">Amount (PHP)</th>
+              <th>Compliance</th>
+              <th>Receipt</th>
+              <th>Encoded by</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="e in items" :key="e.id" class="clickable" :class="{ selected: selected.includes(e.id) }" @click="detailId = e.id">
+              <td v-if="status === 'PENDING_REVIEW'" @click.stop>
+                <input type="checkbox" :value="e.id" v-model="selected" :disabled="!selectable.includes(e)" :aria-label="`Select expense ${e.id}`" />
+              </td>
+              <td>{{ projectCode(e.project_id) }}</td>
+              <td>{{ e.expense_date }}</td>
+              <td>{{ e.vendor_name || '(blank)' }}</td>
+              <td>{{ e.or_number || '—' }}</td>
+              <td class="small">{{ fundingText(e) }}<span v-if="e.splits.some(s => s.is_overridden)" class="badge badge-warn" style="margin-left: 0.3rem">Override</span></td>
+              <td class="num">{{ formatPhp(e.total_amount) }}</td>
+              <td>
+                <span class="badge" :class="e.is_valid_receipt ? 'badge-ok' : 'badge-flag'">{{ e.is_valid_receipt ? 'Compliant' : 'Flagged' }}</span>
+              </td>
+              <td>{{ e.receipts.length ? '📎' : '—' }}</td>
+              <td class="small">{{ e.encoded_by_name }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <ExpenseDetailDrawer v-if="detailId" :expense-id="detailId" review @close="detailId = null" @changed="load" />
+  </div>
+</template>

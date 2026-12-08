@@ -14,7 +14,7 @@ def get_auth_header(client, username, password):
 # ==============================================================================
 
 def test_create_user_success(client, create_user, db_session):
-    u1 = create_user("initiator", "USER", "password123")
+    u1 = create_user("initiator", "ADMIN", "password123")
     headers = get_auth_header(client, "initiator", "password123")
 
     # Any authenticated user creates another user
@@ -42,7 +42,7 @@ def test_create_user_success(client, create_user, db_session):
     assert logs[0].user_id == u1.id
 
 def test_create_user_short_password_rejected(client, create_user):
-    create_user("user_a", "USER", "password123")
+    create_user("user_a", "ADMIN", "password123")
     headers = get_auth_header(client, "user_a", "password123")
 
     res = client.post(
@@ -57,7 +57,7 @@ def test_create_user_short_password_rejected(client, create_user):
     assert res.status_code in [400, 422]
 
 def test_create_user_duplicate_username_rejected(client, create_user):
-    create_user("user_b", "USER", "password123")
+    create_user("user_b", "ADMIN", "password123")
     headers = get_auth_header(client, "user_b", "password123")
 
     res = client.post(
@@ -73,8 +73,8 @@ def test_create_user_duplicate_username_rejected(client, create_user):
     assert "already registered" in res.json()["detail"].lower()
 
 def test_deactivate_self_prevented(client, create_user):
-    u = create_user("self_user", "USER", "password123")
-    create_user("other_user", "USER", "password123")
+    u = create_user("self_user", "ADMIN", "password123")
+    create_user("other_user", "ADMIN", "password123")
     headers = get_auth_header(client, "self_user", "password123")
 
     res = client.post(
@@ -86,12 +86,12 @@ def test_deactivate_self_prevented(client, create_user):
 
 def test_deactivate_last_active_user_prevented(client, create_user):
     # Only 1 active user in system
-    u1 = create_user("only_user", "USER", "password123")
+    u1 = create_user("only_user", "ADMIN", "password123")
     headers = get_auth_header(client, "only_user", "password123")
 
     # Even attempting with a non-existent or target
     # Let's create an already deactivated user
-    u2 = create_user("dead_user", "USER", "password123")
+    u2 = create_user("dead_user", "ADMIN", "password123")
     u2.is_active = False
 
     # Attempting to deactivate u1 when u1 is the only active one fails
@@ -104,9 +104,9 @@ def test_deactivate_last_active_user_prevented(client, create_user):
     assert "already deactivated" in res.json()["detail"].lower()
 
 def test_deactivate_other_user_success(client, create_user, db_session):
-    u1 = create_user("user_active1", "USER", "password123")
-    u2 = create_user("user_target", "USER", "password123")
-    create_user("user_active2", "USER", "password123") # Ensure > 1 active remain
+    u1 = create_user("user_active1", "ADMIN", "password123")
+    u2 = create_user("user_target", "ADMIN", "password123")
+    create_user("user_active2", "ADMIN", "password123") # Ensure > 1 active remain
 
     headers = get_auth_header(client, "user_active1", "password123")
 
@@ -128,7 +128,7 @@ def test_deactivate_other_user_success(client, create_user, db_session):
 # ==============================================================================
 
 def test_create_project_success(client, create_user, db_session):
-    user = create_user("project_mgr", "USER", "password123")
+    user = create_user("project_mgr", "ADMIN", "password123")
     headers = get_auth_header(client, "project_mgr", "password123")
 
     res = client.post(
@@ -157,7 +157,7 @@ def test_create_project_success(client, create_user, db_session):
     assert logs[0].user_id == user.id
 
 def test_create_project_invalid_dates_rejected(client, create_user):
-    create_user("user_d", "USER", "password123")
+    create_user("user_d", "ADMIN", "password123")
     headers = get_auth_header(client, "user_d", "password123")
 
     # end_date before start_date
@@ -177,7 +177,7 @@ def test_create_project_invalid_dates_rejected(client, create_user):
     assert res.status_code in [400, 422]
 
 def test_create_duplicate_project_code_rejected(client, create_user):
-    create_user("user_e", "USER", "password123")
+    create_user("user_e", "ADMIN", "password123")
     headers = get_auth_header(client, "user_e", "password123")
 
     payload = {
@@ -197,7 +197,7 @@ def test_create_duplicate_project_code_rejected(client, create_user):
     assert "already exists" in res2.json()["detail"].lower()
 
 def test_get_project_by_id(client, create_user):
-    create_user("user_f", "USER", "password123")
+    create_user("user_f", "ADMIN", "password123")
     headers = get_auth_header(client, "user_f", "password123")
 
     res_create = client.post(

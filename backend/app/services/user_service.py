@@ -14,8 +14,9 @@ class UserService:
     Enforces business rules:
     - Min 8 chars password
     - Cannot deactivate self
-    - Cannot deactivate the last active user
-    - Audit log for user creation and deactivation
+    - Cannot deactivate the last active user or the last active ADMIN
+    - Cannot demote the last active ADMIN
+    - Audit log for user creation, role changes and deactivation
     """
     @staticmethod
     def create_user(
@@ -45,7 +46,7 @@ class UserService:
             username=user_in.username,
             password_hash=pwd_hash,
             full_name=user_in.full_name,
-            role="USER",
+            role=user_in.role,
             email=user_in.email,
             is_active=True
         )
@@ -62,6 +63,7 @@ class UserService:
                 "username": created.username,
                 "full_name": created.full_name,
                 "email": created.email,
+                "role": created.role,
             },
             ip_address=client_ip
         )
@@ -107,6 +109,13 @@ class UserService:
                 detail="Cannot deactivate the last active user in the system."
             )
 
+        # Guard 3: Cannot deactivate the last active administrator
+        if target_user.role == "ADMIN" and UserRepository.count_active_by_role(db, "ADMIN") <= 1:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cannot deactivate the last active administrator."
+            )
+
         deactivated = UserRepository.deactivate(db, target_user)
 
         # Append-only audit log
@@ -124,3 +133,47 @@ class UserService:
         )
 
         return deactivated
+
+    @staticmethod
+    def change_role(
+        db: Session,
+        target_user_id: int,
+        new_role: str,
+        acting_user: User,
+        client_ip: str | None = None
+    ) -> User:
+        target_user = UserRepository.get_by_id(db, target_user_id)
+        if not target_user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"User with ID {target_user_id} not found."
+            )
+        old_role = target_user.role
+        if old_role == new_role:
+            return target_user
+
+        if (
+            old_role == "ADMIN"
+            and target_user.is_active
+            and UserRepository.count_active_by_role(db, "ADMIN") <= 1
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cannot change the role of the last active administrator."
+            )
+
+        updated = UserRepository.update_role(db, target_user, new_role)
+        ActivityLogRepository.insert(
+            db=db,
+            action_type="USER_ROLE_CHANGED",
+            entity_name="users",
+            entity_id=updated.id,
+            user_id=acting_user.id,
+            details={
+                "target_username": updated.username,
+                "before": {"role": old_role},
+                "after": {"role": new_role},
+            },
+            ip_address=client_ip
+        )
+        return updated

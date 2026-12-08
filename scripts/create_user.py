@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 CLI Bootstrap Script to create a new user account.
-Prompts interactively for username, full name, and password with no defaults.
+Prompts interactively for username, full name, role and password.
+The first account in an empty system should be an ADMIN.
 """
 import sys
 import os
@@ -42,6 +43,15 @@ def main():
 
         email = input("Enter email (optional, press Enter to skip): ").strip() or None
 
+        roles = {"1": "ENCODER", "2": "APPROVER", "3": "ADMIN"}
+        print("Role: 1) ENCODER (project office staff)  2) APPROVER (project head)  3) ADMIN")
+        default = "3" if UserRepository.count_active(db) == 0 else "1"
+        choice = input(f"Choose role [{default}]: ").strip() or default
+        role = roles.get(choice) or (choice.upper() if choice.upper() in roles.values() else None)
+        if not role:
+            print("Error: Unknown role.", file=sys.stderr)
+            sys.exit(1)
+
         while True:
             password = getpass.getpass("Enter password (min 8 chars): ")
             if len(password) < 8:
@@ -59,7 +69,7 @@ def main():
             username=username,
             password_hash=pwd_hash,
             full_name=full_name,
-            role="USER",
+            role=role,
             email=email,
             is_active=True
         )
@@ -72,10 +82,10 @@ def main():
             entity_name="users",
             entity_id=created.id,
             user_id=None,
-            details={"username": created.username, "full_name": created.full_name}
+            details={"username": created.username, "full_name": created.full_name, "role": created.role}
         )
 
-        print(f"\n[SUCCESS] User '{username}' successfully created with ID {created.id}.")
+        print(f"\n[SUCCESS] User '{username}' ({role}) successfully created with ID {created.id}.")
     finally:
         db.close()
 

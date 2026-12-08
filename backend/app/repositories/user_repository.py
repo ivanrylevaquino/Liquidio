@@ -37,6 +37,19 @@ class UserRepository:
         return db.execute(stmt).scalar() or 0
 
     @staticmethod
+    def count_active_by_role(db: Session, role: str) -> int:
+        """Count active users holding a given role."""
+        stmt = select(func.count(User.id)).where(User.is_active == True, User.role == role)
+        return db.execute(stmt).scalar() or 0
+
+    @staticmethod
+    def update_role(db: Session, user: User, role: str) -> User:
+        user.role = role
+        db.commit()
+        db.refresh(user)
+        return user
+
+    @staticmethod
     def deactivate(db: Session, user: User) -> User:
         """Set user is_active to False."""
         user.is_active = False

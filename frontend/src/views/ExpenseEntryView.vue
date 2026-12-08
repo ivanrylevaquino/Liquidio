@@ -1,29 +1,45 @@
 <script setup>
-import { ref, onMounted, watch } from 'vue'
-import { apiFetch } from '../services/api'
+// Encoding workspace: scan or type receipts, see their status, fix returned ones.
+import { ref, computed, onMounted, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { apiFetch, apiJson } from '../services/api'
+import { prepareReceiptUpload } from '../utils/image'
+import { useAuthStore } from '../stores/auth'
+import { formatPhp, FUNDING_LABELS, STATUS_LABELS } from '../utils/format'
 import ManualExpenseModal from '../components/ManualExpenseModal.vue'
 import ExpenseValidationBanner from '../components/ExpenseValidationBanner.vue'
+import ExpenseDetailDrawer from '../components/ExpenseDetailDrawer.vue'
+import DriveLinkBadge from '../components/DriveLinkBadge.vue'
+
+const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
 
 const projects = ref([])
 const selectedProjectId = ref(null)
 const lineItems = ref([])
 const expenses = ref([])
+const statusFilter = ref('')
 
 const showModal = ref(false)
-const lastSavedExpense = ref(null)
-const lastValidation = ref(null)
+const editing = ref(null)
+const detailId = ref(null)
+const lastSaved = ref(null)
 const isLoading = ref(false)
 const errorMessage = ref('')
+const attachInput = ref(null)
+const attachFor = ref(null)
+
+const canEncode = computed(() => authStore.hasRole('ENCODER', 'ADMIN'))
+const selectedProject = computed(() => projects.value.find(p => p.id === selectedProjectId.value) || null)
+const returnedCount = computed(() => expenses.value.filter(e => e.status === 'RETURNED').length)
 
 async function fetchProjects() {
   try {
-    const res = await apiFetch('/api/projects')
-    if (res.ok) {
-      projects.value = await res.json()
-      if (projects.value.length > 0 && !selectedProjectId.value) {
-        selectedProjectId.value = projects.value[0].id
-      }
-    }
+    projects.value = await apiJson('/api/projects')
+    const wanted = Number(route.query.project)
+    if (wanted && projects.value.some(p => p.id === wanted)) selectedProjectId.value = wanted
+    else if (projects.value.length && !selectedProjectId.value) selectedProjectId.value = projects.value[0].id
   } catch (err) {
     errorMessage.value = 'Failed to load projects.'
   }
@@ -33,244 +49,194 @@ async function loadProjectData() {
   if (!selectedProjectId.value) return
   isLoading.value = true
   errorMessage.value = ''
-
   try {
-    const [itemsRes, expRes] = await Promise.all([
-      apiFetch(`/api/projects/${selectedProjectId.value}/line-items`),
-      apiFetch(`/api/projects/${selectedProjectId.value}/expenses`)
+    const q = statusFilter.value ? `?status=${statusFilter.value}&limit=500` : '?limit=500'
+    const [items, exp] = await Promise.all([
+      apiJson(`/api/projects/${selectedProjectId.value}/line-items`),
+      apiJson(`/api/projects/${selectedProjectId.value}/expenses${q}`)
     ])
-
-    if (itemsRes.ok) {
-      const itemsData = await itemsRes.json()
-      lineItems.value = itemsData.items || []
-    }
-    if (expRes.ok) {
-      const expData = await expRes.json()
-      expenses.value = expData.items || []
-    }
+    lineItems.value = items.items || []
+    expenses.value = exp.items || []
   } catch (err) {
-    errorMessage.value = 'Failed to load project expenses and line items.'
+    errorMessage.value = err.message || 'Failed to load project expenses and line items.'
   } finally {
     isLoading.value = false
   }
 }
 
-watch(selectedProjectId, () => {
-  lastSavedExpense.value = null
-  lastValidation.value = null
-  if (selectedProjectId.value) {
-    loadProjectData()
-  }
+watch([selectedProjectId, statusFilter], () => {
+  lastSaved.value = null
+  if (selectedProjectId.value) loadProjectData()
 })
 
-async function handleExpenseSaved(result) {
-  lastSavedExpense.value = result.expense
-  lastValidation.value = result.validation
+async function handleSaved(result) {
+  lastSaved.value = result
+  editing.value = null
   await loadProjectData()
 }
 
-function formatPhp(val) {
-  return Number(val || 0).toLocaleString('en-PH', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  })
+function openManual() {
+  editing.value = null
+  showModal.value = true
+}
+
+function openEdit(expense) {
+  detailId.value = null
+  editing.value = expense
+  showModal.value = true
+}
+
+function goScan() {
+  router.push({ path: '/expenses/scan', query: { project: selectedProjectId.value } })
+}
+
+function pickPhoto(expense) {
+  attachFor.value = expense
+  attachInput.value.value = ''
+  attachInput.value.click()
+}
+
+async function uploadPhoto(event) {
+  const picked = event.target.files?.[0]
+  if (!picked || !attachFor.value) return
+  const fd = new FormData()
+  fd.append('file', await prepareReceiptUpload(picked))
+  errorMessage.value = ''
+  try {
+    const res = await apiFetch(`/api/expenses/${attachFor.value.id}/receipts`, { method: 'POST', body: fd })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.detail || 'Upload failed.')
+    lastSaved.value = data
+    await loadProjectData()
+  } catch (err) {
+    errorMessage.value = err.message
+  } finally {
+    attachFor.value = null
+  }
+}
+
+function liveReceipt(exp) {
+  return exp.receipts.find(r => r.storage_status !== 'MISSING') || null
+}
+
+function fundingText(exp) {
+  if (exp.splits.length <= 1) return FUNDING_LABELS[exp.funding_source] || '—'
+  return exp.splits.map(s => `${s.funding_source === 'DOST_REIMBURSABLE' ? 'DOST' : s.funding_source === 'CITU_COUNTERPART' ? 'CIT-U' : 'Personal'} ₱${formatPhp(s.allocated_amount)}`).join(' · ')
 }
 
 onMounted(fetchProjects)
 </script>
 
 <template>
-  <div class="expense-page">
-    <div class="page-header">
+  <div class="page">
+    <div class="page-head">
       <div>
-        <h2>Manual Expense Entry</h2>
-        <p class="subtitle">Record project expenses against approved line-item budgets (UC-1.2).</p>
+        <h2>Expenses</h2>
+        <p class="subtitle">Scan or type receipts, then track them through review and liquidation.</p>
       </div>
-      <div class="header-controls">
-        <select v-model="selectedProjectId" class="project-select" :disabled="projects.length === 0">
-          <option v-for="proj in projects" :key="proj.id" :value="proj.id">
-            {{ proj.project_code }} &mdash; {{ proj.title }}
-          </option>
+      <div class="toolbar">
+        <select v-model="selectedProjectId" class="select select-inline" :disabled="projects.length === 0" aria-label="Project">
+          <option v-for="proj in projects" :key="proj.id" :value="proj.id">{{ proj.project_code }} — {{ proj.title }}</option>
         </select>
-        <button
-          type="button"
-          class="btn-primary"
-          @click="showModal = true"
-          :disabled="!selectedProjectId || lineItems.length === 0"
-        >
-          + Record Manual Expense
-        </button>
+        <template v-if="canEncode">
+          <button type="button" class="btn btn-primary" @click="goScan" :disabled="!selectedProjectId || lineItems.length === 0">📷 Scan / Upload Receipt</button>
+          <button type="button" class="btn" @click="openManual" :disabled="!selectedProjectId || lineItems.length === 0">+ Manual Entry</button>
+        </template>
       </div>
     </div>
 
-    <div v-if="errorMessage" class="error-banner">{{ errorMessage }}</div>
-
-    <div v-if="selectedProjectId && lineItems.length === 0 && !isLoading" class="info-banner">
+    <div v-if="errorMessage" class="alert alert-error">{{ errorMessage }}</div>
+    <div v-if="selectedProjectId && lineItems.length === 0 && !isLoading" class="alert alert-warn">
       This project has no line-item budgets yet. Configure line-item budgets before encoding expenses.
     </div>
-
-    <ExpenseValidationBanner :validation="lastValidation" :expense="lastSavedExpense" />
-
-    <div class="table-card">
-      <h3>Recorded Expenses</h3>
-      <div v-if="isLoading" class="empty-state">Loading expenses...</div>
-      <div v-else-if="expenses.length === 0" class="empty-state">No expenses recorded for this project yet.</div>
-      <table v-else class="expense-table">
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Vendor</th>
-            <th>Description</th>
-            <th>Funding Source</th>
-            <th>Payor Type</th>
-            <th>Amount (PHP)</th>
-            <th>Receipt</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="exp in expenses" :key="exp.id">
-            <td>{{ exp.expense_date }}</td>
-            <td>{{ exp.vendor_name || '(Blank)' }}</td>
-            <td>{{ exp.description || '-' }}</td>
-            <td>{{ exp.funding_source || '-' }}</td>
-            <td>{{ exp.payor_type }}</td>
-            <td class="num-col">{{ formatPhp(exp.total_amount) }}</td>
-            <td>
-              <span class="badge" :class="exp.is_valid_receipt ? 'badge-ok' : 'badge-flag'">
-                {{ exp.is_valid_receipt ? 'Valid' : 'Flagged' }}
-              </span>
-            </td>
-            <td>{{ exp.status }}</td>
-          </tr>
-        </tbody>
-      </table>
+    <div v-if="returnedCount && !statusFilter" class="alert alert-warn">
+      {{ returnedCount }} expense(s) were returned by the approver. Open them to see the comment and resubmit.
     </div>
+
+    <ExpenseValidationBanner
+      v-if="lastSaved"
+      :validation="lastSaved.validation"
+      :expense="lastSaved.expense"
+      :notices="lastSaved.notices"
+    />
+
+    <div class="card">
+      <div class="list-head">
+        <h3>Recorded expenses</h3>
+        <div class="tabs">
+          <button v-for="s in ['', 'PENDING_REVIEW', 'RETURNED', 'APPROVED', 'LIQUIDATED', 'REJECTED']" :key="s" type="button"
+            class="tab" :class="{ active: statusFilter === s }" @click="statusFilter = s">{{ s ? STATUS_LABELS[s] : 'All' }}</button>
+        </div>
+      </div>
+      <div v-if="isLoading && expenses.length === 0" class="empty">Loading expenses…</div>
+      <div v-else-if="expenses.length === 0" class="empty">No expenses here yet.</div>
+      <div v-else class="table-wrap" :style="{ opacity: isLoading ? 0.6 : 1 }">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>OR / Invoice</th>
+              <th>Vendor</th>
+              <th>Particulars</th>
+              <th>Funding</th>
+              <th class="num">Amount (PHP)</th>
+              <th>Receipt</th>
+              <th>Compliance</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="exp in expenses" :key="exp.id" class="clickable" @click="detailId = exp.id">
+              <td>{{ exp.expense_date }}</td>
+              <td>{{ exp.or_number || '—' }}</td>
+              <td>{{ exp.vendor_name || '(blank)' }}</td>
+              <td class="small">{{ exp.description || '—' }}</td>
+              <td class="small">{{ fundingText(exp) }}</td>
+              <td class="num">{{ formatPhp(exp.total_amount) }}</td>
+              <td @click.stop>
+                <DriveLinkBadge v-if="exp.receipts.length" :url="liveReceipt(exp)?.gdrive_view_url" :status="(liveReceipt(exp) || exp.receipts[0]).storage_status" />
+                <button v-if="canEncode && !liveReceipt(exp) && !['LIQUIDATED', 'REJECTED'].includes(exp.status)" type="button" class="btn btn-sm" @click="pickPhoto(exp)">Attach photo</button>
+                <span v-else-if="!exp.receipts.length" class="muted small">None</span>
+              </td>
+              <td>
+                <span class="badge" :class="exp.is_valid_receipt ? 'badge-ok' : 'badge-flag'">{{ exp.is_valid_receipt ? 'Compliant' : 'Flagged' }}</span>
+              </td>
+              <td><span class="badge" :class="`status-${exp.status}`">{{ STATUS_LABELS[exp.status] }}</span></td>
+              <td @click.stop>
+                <button
+                  v-if="canEncode && ['PENDING_REVIEW', 'RETURNED'].includes(exp.status) && (exp.encoded_by_id === authStore.user?.id || authStore.hasRole('ADMIN'))"
+                  type="button" class="btn btn-sm" @click="openEdit(exp)"
+                >Edit</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <input ref="attachInput" type="file" accept="image/*,application/pdf" hidden @change="uploadPhoto" />
 
     <ManualExpenseModal
       :show="showModal"
       :project-id="selectedProjectId"
+      :project="selectedProject"
       :line-items="lineItems"
-      @close="showModal = false"
-      @saved="handleExpenseSaved"
+      :expense="editing"
+      @close="showModal = false; editing = null"
+      @saved="handleSaved"
+    />
+
+    <ExpenseDetailDrawer
+      v-if="detailId"
+      :expense-id="detailId"
+      @close="detailId = null"
+      @edit="openEdit"
     />
   </div>
 </template>
 
 <style scoped>
-.expense-page {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  background: #ffffff;
-  padding: 1.25rem 1.5rem;
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
-}
-.page-header h2 {
-  margin: 0;
-  color: #800000;
-}
-.subtitle {
-  margin: 0.25rem 0 0;
-  color: #64748b;
-  font-size: 0.875rem;
-}
-.header-controls {
-  display: flex;
-  gap: 0.75rem;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.project-select {
-  padding: 0.5rem 0.75rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 0.9rem;
-  min-width: 240px;
-}
-.btn-primary {
-  background: #800000;
-  color: #ffffff;
-  border: none;
-  padding: 0.55rem 1rem;
-  border-radius: 6px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.btn-primary:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-.error-banner {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #b91c1c;
-  padding: 0.75rem 1rem;
-  border-radius: 6px;
-}
-.info-banner {
-  background: #fffbeb;
-  border: 1px solid #fde68a;
-  color: #92400e;
-  padding: 0.75rem 1rem;
-  border-radius: 6px;
-}
-.table-card {
-  background: #ffffff;
-  padding: 1.25rem 1.5rem;
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  overflow-x: auto;
-}
-.table-card h3 {
-  margin: 0 0 1rem;
-  color: #1e293b;
-}
-.empty-state {
-  color: #64748b;
-  padding: 1.5rem 0;
-  text-align: center;
-}
-.expense-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.875rem;
-}
-.expense-table th,
-.expense-table td {
-  text-align: left;
-  padding: 0.65rem 0.75rem;
-  border-bottom: 1px solid #e2e8f0;
-}
-.expense-table th {
-  background: #f8fafc;
-  color: #475569;
-  font-weight: 600;
-}
-.num-col {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.badge {
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-}
-.badge-ok {
-  background: #dcfce7;
-  color: #166534;
-}
-.badge-flag {
-  background: #fee2e2;
-  color: #991b1b;
-}
+.list-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.75rem; }
+.list-head h3 { margin: 0; }
 </style>

@@ -1,7 +1,8 @@
 import json
+from datetime import datetime
 from sqlalchemy.orm import Session
-from sqlalchemy import select, desc
-from typing import List, Dict, Any
+from sqlalchemy import select, desc, func, or_
+from typing import List, Dict, Any, Tuple
 from backend.app.models.activity_log import ActivityLog
 
 class ActivityLogRepository:
@@ -74,4 +75,61 @@ class ActivityLogRepository:
         if entity_id is not None:
             stmt = stmt.where(ActivityLog.entity_id == entity_id)
         stmt = stmt.order_by(desc(ActivityLog.timestamp)).limit(limit)
+        return list(db.execute(stmt).scalars().all())
+
+    @staticmethod
+    def search(
+        db: Session,
+        action_type: str | None = None,
+        entity_name: str | None = None,
+        entity_id: int | None = None,
+        user_id: int | None = None,
+        date_from: datetime | None = None,
+        date_to: datetime | None = None,
+        text: str | None = None,
+        skip: int = 0,
+        limit: int = 50,
+    ) -> Tuple[List[ActivityLog], int]:
+        """Filtered, paginated read of the audit trail for the activity log viewer (REQ-403)."""
+        conditions = []
+        if action_type:
+            conditions.append(ActivityLog.action_type == action_type)
+        if entity_name:
+            conditions.append(ActivityLog.entity_name == entity_name)
+        if entity_id is not None:
+            conditions.append(ActivityLog.entity_id == entity_id)
+        if user_id is not None:
+            conditions.append(ActivityLog.user_id == user_id)
+        if date_from is not None:
+            conditions.append(ActivityLog.timestamp >= date_from)
+        if date_to is not None:
+            conditions.append(ActivityLog.timestamp <= date_to)
+        if text:
+            like = f"%{text.strip()}%"
+            conditions.append(or_(ActivityLog.details_json.ilike(like), ActivityLog.action_type.ilike(like)))
+
+        count_stmt = select(func.count(ActivityLog.id)).where(*conditions)
+        total = db.execute(count_stmt).scalar() or 0
+        stmt = (
+            select(ActivityLog)
+            .where(*conditions)
+            .order_by(desc(ActivityLog.timestamp), desc(ActivityLog.id))
+            .offset(skip)
+            .limit(limit)
+        )
+        return list(db.execute(stmt).scalars().all()), total
+
+    @staticmethod
+    def distinct_action_types(db: Session) -> List[str]:
+        stmt = select(ActivityLog.action_type).distinct().order_by(ActivityLog.action_type)
+        return list(db.execute(stmt).scalars().all())
+
+    @staticmethod
+    def get_by_actions(db: Session, action_types: List[str]) -> List[ActivityLog]:
+        """All entries of the given action types, oldest first (used for KPI timing)."""
+        stmt = (
+            select(ActivityLog)
+            .where(ActivityLog.action_type.in_(action_types))
+            .order_by(ActivityLog.timestamp, ActivityLog.id)
+        )
         return list(db.execute(stmt).scalars().all())

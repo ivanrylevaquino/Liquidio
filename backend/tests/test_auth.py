@@ -5,7 +5,7 @@ from backend.app.repositories.activity_log_repository import ActivityLogReposito
 from backend.app.core.security import create_access_token
 
 def test_login_success(client, db_session, create_user):
-    create_user("alice", "USER", "password123")
+    create_user("alice", "ADMIN", "password123")
 
     response = client.post(
         "/api/auth/login",
@@ -16,7 +16,7 @@ def test_login_success(client, db_session, create_user):
     assert "access_token" in data
     assert data["token_type"] == "bearer"
     assert data["user"]["username"] == "alice"
-    assert data["user"]["role"] == "USER"
+    assert data["user"]["role"] == "ADMIN"
     # Ensure passwords and hashes are NEVER returned in response
     assert "password" not in data["user"]
     assert "password_hash" not in data["user"]
@@ -33,7 +33,7 @@ def test_login_success(client, db_session, create_user):
     assert "password_hash" not in details
 
 def test_login_failed_wrong_password(client, db_session, create_user):
-    create_user("bob", "USER", "correctPassword123")
+    create_user("bob", "ADMIN", "correctPassword123")
 
     response = client.post(
         "/api/auth/login",
@@ -79,7 +79,7 @@ def test_no_token_returns_401(client):
 
 def test_deactivated_user_refused(client, create_user, db_session):
     """Deactivated user cannot log in and token requests are refused."""
-    user = create_user("charlie", "USER", "activePass123")
+    user = create_user("charlie", "ADMIN", "activePass123")
     user.is_active = False
     db_session.commit()
 

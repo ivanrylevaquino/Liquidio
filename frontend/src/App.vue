@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAuthStore } from './stores/auth'
+import { useAuthStore, ROLE_LABELS } from './stores/auth'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -26,13 +26,18 @@ function handleLogout() {
         </div>
 
         <nav class="nav-links" v-if="currentUser">
-          <router-link to="/projects" class="nav-item">Projects &amp; Users</router-link>
-          <router-link to="/budgets" class="nav-item">Line-Item Budgets</router-link>
-          <router-link to="/expenses" class="nav-item">Encode Expense</router-link>
+          <router-link to="/expenses" class="nav-item">Expenses</router-link>
+          <router-link v-if="authStore.hasRole('APPROVER', 'ADMIN')" to="/approvals" class="nav-item">Review Queue</router-link>
+          <router-link to="/reports" class="nav-item">Reports</router-link>
           <router-link to="/dashboard" class="nav-item">Dashboard</router-link>
+          <router-link to="/budgets" class="nav-item">Budgets</router-link>
+          <router-link to="/projects" class="nav-item">{{ authStore.hasRole('ADMIN') ? 'Projects & Users' : 'Projects' }}</router-link>
+          <router-link to="/rules" class="nav-item">Rules</router-link>
+          <router-link v-if="authStore.hasRole('APPROVER', 'ADMIN')" to="/activity-log" class="nav-item">Activity Log</router-link>
+          <router-link v-if="authStore.hasRole('APPROVER', 'ADMIN')" to="/evaluation" class="nav-item">Evaluation</router-link>
 
           <div class="user-badge">
-            <span class="user-name">{{ currentUser.full_name }}</span>
+            <span class="user-name" :title="ROLE_LABELS[currentUser.role]">{{ currentUser.full_name }} · {{ currentUser.role }}</span>
             <button @click="handleLogout" class="btn-logout" title="Sign out">Logout</button>
           </div>
         </nav>
@@ -86,15 +91,15 @@ function handleLogout() {
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.15rem;
   flex-wrap: wrap;
 }
 .nav-item {
   color: #f1f5f9;
   text-decoration: none;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 500;
-  padding: 0.35rem 0.65rem;
+  padding: 0.35rem 0.55rem;
   border-radius: 4px;
   transition: background 0.15s;
 }

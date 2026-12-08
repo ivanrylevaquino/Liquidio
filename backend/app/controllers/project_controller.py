@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List
 
 from backend.app.core.database import get_db
-from backend.app.core.dependencies import get_current_user
+from backend.app.core.dependencies import get_current_user, require_roles, ROLE_ADMIN
 from backend.app.schemas.project import ProjectCreate, ProjectRead
 from backend.app.services.project_service import ProjectService
 from backend.app.models.user import User
@@ -14,12 +14,12 @@ router = APIRouter(prefix="/api/projects", tags=["Projects"])
 def create_project(
     project_in: ProjectCreate,
     request: Request,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles(ROLE_ADMIN)),
     db: Session = Depends(get_db)
 ):
     """
     Create a new DOST-funded research project profile.
-    Protected endpoint: requires an authenticated active user.
+    Protected endpoint: ADMIN only (UC-4.2: Admin workspace is Project Setup).
     """
     client_ip = request.client.host if request.client else None
     return ProjectService.create_project(

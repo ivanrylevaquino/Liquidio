@@ -9,6 +9,10 @@ const props = defineProps({
   isLoading: {
     type: Boolean,
     default: false
+  },
+  canEdit: {
+    type: Boolean,
+    default: true
   }
 })
 
@@ -83,13 +87,13 @@ function formatPHP(amount) {
   <div class="table-card">
     <div class="table-header">
       <h3>Approved Line-Item Budget Categories</h3>
-      <button @click="showNewRow = !showNewRow" class="btn-primary-sm" :disabled="isLoading">
+      <button v-if="canEdit" @click="showNewRow = !showNewRow" class="btn-primary-sm" :disabled="isLoading">
         {{ showNewRow ? 'Cancel' : '+ Add Line Item' }}
       </button>
     </div>
 
     <!-- Inline Add Form -->
-    <div v-if="showNewRow" class="new-row-container">
+    <div v-if="showNewRow && canEdit" class="new-row-container">
       <h4>New Category Allotment</h4>
       <form @submit.prevent="handleAddNew" class="new-row-grid">
         <div class="input-col">
@@ -138,7 +142,8 @@ function formatPHP(amount) {
               <td class="text-right">{{ formatPHP(item.citu_allotment) }}</td>
               <td class="text-right text-citu-rem">{{ formatPHP(item.remaining_citu) }}</td>
               <td class="text-center">
-                <button @click="startEdit(item)" class="btn-edit">Edit</button>
+                <button v-if="canEdit" @click="startEdit(item)" class="btn-edit">Edit</button>
+                <span v-else class="text-muted">View only</span>
               </td>
             </template>
 

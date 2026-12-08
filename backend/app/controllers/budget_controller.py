@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
-from backend.app.core.dependencies import get_current_user
+from backend.app.core.dependencies import get_current_user, require_roles, ROLE_ADMIN, ROLE_APPROVER
 from backend.app.schemas.line_item_budget import (
     LineItemBudgetCreate,
     LineItemBudgetUpdate,
@@ -11,6 +11,8 @@ from backend.app.schemas.line_item_budget import (
     ProjectLineItemsListResponse
 )
 from backend.app.services.budget_service import BudgetService
+from backend.app.services.budget_summary_service import BudgetSummaryService
+from backend.app.schemas.budget_summary import BudgetSummaryResponse
 from backend.app.models.user import User
 
 router = APIRouter(prefix="/api/projects/{project_id}/line-items", tags=["Line Item Budgets"])
@@ -20,7 +22,7 @@ def create_line_item(
     project_id: int,
     item_in: LineItemBudgetCreate,
     request: Request,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles(ROLE_ADMIN, ROLE_APPROVER)),
     db: Session = Depends(get_db)
 ):
     """
@@ -69,7 +71,7 @@ def update_line_item(
     item_id: int,
     item_in: LineItemBudgetUpdate,
     request: Request,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles(ROLE_ADMIN, ROLE_APPROVER)),
     db: Session = Depends(get_db)
 ):
     """
@@ -87,3 +89,16 @@ def update_line_item(
         acting_user=current_user,
         client_ip=client_ip
     )
+
+
+summary_router = APIRouter(tags=["Budget Tracking"])
+
+
+@summary_router.get("/api/projects/{project_id}/budget-summary", response_model=BudgetSummaryResponse)
+def budget_summary(
+    project_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """UC-1.3: Approved vs. used vs. remaining per line item, % utilized, overrun status and monthly spending."""
+    return BudgetSummaryService.summary(db, project_id)

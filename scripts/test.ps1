@@ -37,6 +37,7 @@ if (!(Test-Path $AlembicBin) -or !(Test-Path $PytestBin)) {
 # 2. Configure Isolated Test Environment Variables
 $NormalizedDbPath = $TempDbPath -replace "\\", "/"
 $env:DATABASE_URL = "sqlite:///$NormalizedDbPath"
+$env:TEST_DATABASE_URL = $env:DATABASE_URL
 $env:JWT_SECRET = "test-throwaway-jwt-secret-liquidio-2026"
 $env:PYTHONPATH = $RepoRoot
 
@@ -92,6 +93,7 @@ try {
 
     # Reset environment variables
     Remove-Item Env:\DATABASE_URL -ErrorAction SilentlyContinue
+    Remove-Item Env:\TEST_DATABASE_URL -ErrorAction SilentlyContinue
     Remove-Item Env:\JWT_SECRET -ErrorAction SilentlyContinue
 }
 

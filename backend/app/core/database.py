@@ -10,14 +10,22 @@ class Base(DeclarativeBase):
 
 # SQLite requires 'check_same_thread: False' for multi-threaded FastAPI workers
 connect_args = {}
+engine_options = {}
 if settings.DATABASE_URL.startswith("sqlite"):
     connect_args = {"check_same_thread": False}
+elif settings.is_postgres:
+    # Hosted Postgres (Supabase): its connection pooler in transaction mode does not
+    # support prepared statements, idle connections get closed, and the free tier
+    # allows few connections.
+    connect_args = {"prepare_threshold": None, "connect_timeout": 10}
+    engine_options = {"pool_pre_ping": True, "pool_recycle": 300, "pool_size": 5, "max_overflow": 5}
 
 # Global database engine
 engine = create_engine(
     settings.DATABASE_URL,
     connect_args=connect_args,
-    echo=False
+    echo=False,
+    **engine_options,
 )
 
 # Enforce foreign key constraints on SQLite connections

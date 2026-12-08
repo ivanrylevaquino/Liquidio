@@ -2,11 +2,13 @@
 import { ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { apiFetch } from '../services/api'
+import { useAuthStore } from '../stores/auth'
 import BudgetSummaryCard from '../components/BudgetSummaryCard.vue'
 import LineItemEditorTable from '../components/LineItemEditorTable.vue'
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
 
 const projects = ref([])
 const selectedProjectId = ref(null)
@@ -157,6 +159,7 @@ onMounted(() => {
       <LineItemEditorTable
         :items="lineItems"
         :is-loading="isLoading"
+        :can-edit="authStore.hasRole('ADMIN', 'APPROVER')"
         @add-item="handleAddItem"
         @update-item="handleUpdateItem"
       />
