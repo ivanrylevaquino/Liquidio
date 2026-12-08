@@ -8,13 +8,27 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from backend.app.models.evaluation_baseline import EvaluationBaseline
 from backend.app.models.expense import Expense
 from backend.app.models.sus_response import SusResponse
 from backend.app.models.user import User
 from backend.app.repositories.activity_log_repository import ActivityLogRepository
+from backend.app.repositories.evaluation_baseline_repository import EvaluationBaselineRepository
 from backend.app.repositories.expense_repository import ExpenseRepository
 from backend.app.repositories.project_repository import ProjectRepository
-from backend.app.schemas.kpi import DurationStats, KpiEventResponse, KpiSummary, SusResult, SusSummary
+from backend.app.repositories.user_repository import UserRepository
+from backend.app.schemas.kpi import (
+    BaselineRow,
+    BaselinesResponse,
+    BaselinesUpdate,
+    DurationStats,
+    KpiEventResponse,
+    KpiSummary,
+    OcrFieldStat,
+    ReportTiming,
+    SusResult,
+    SusSummary,
+)
 
 
 def _stats(values: Iterable[float]) -> DurationStats:
@@ -34,6 +48,40 @@ def _details(log) -> dict:
         return json.loads(log.details_json) or {}
     except (TypeError, ValueError):
         return {}
+
+
+OCR_FIELD_LABELS = {
+    "vendor_name": "Vendor name",
+    "vendor_tin": "Vendor TIN",
+    "vendor_address": "Vendor address",
+    "expense_date": "Receipt date",
+    "payor_name": "Payor",
+    "total_amount": "Total amount",
+    "or_number": "OR / invoice no.",
+}
+
+# SDD Table 4.3 phases and the As-Is baselines for K1 / K2 (REQ-406)
+BASELINE_ROWS = [
+    ("phase1", "1 · Collection & Encoding", "phase"),
+    ("phase2", "2 · Capture, Validation & Storage", "phase"),
+    ("phase3", "3 · Classification & Budget", "phase"),
+    ("phase4", "4 · Approval & Reporting", "phase"),
+    ("k1", "K1 · Report preparation (minutes per report)", "kpi"),
+    ("k2", "K2 · Encoding (minutes per receipt)", "kpi"),
+]
+
+
+def sus_band(score: float | None) -> str | None:
+    """Adjective rating from the mean SUS of each adjective in Bangor, Kortum & Miller (2009)."""
+    if score is None:
+        return None
+    if score >= 85.5:
+        return "Excellent"
+    if score >= 71.4:
+        return "Good"
+    if score >= 50.9:
+        return "OK"
+    return "Poor"
 
 
 def sus_score(answers: List[int]) -> float:
@@ -94,14 +142,19 @@ class KpiService:
             return log.entity_name == "expenses" and log.entity_id in expense_ids
 
         report_ids = set()
+        report_numbers = {}
         first_export = {}
         generated_minutes = []
         encoding_all, encoding_ocr, encoding_manual = [], [], []
         corrections = edits = returns = scans = 0
+        ocr_confirmed = 0
+        field_corrected = {f: 0 for f in OCR_FIELD_LABELS}
+        field_missed = {f: 0 for f in OCR_FIELD_LABELS}
         for log in logs:
             d = _details(log)
             if log.action_type == "REPORT_GENERATED" and in_scope(log, d):
                 report_ids.add(log.entity_id)
+                report_numbers[log.entity_id] = d.get("report_number") or f"Report #{log.entity_id}"
                 if d.get("seconds_since_start") is not None:
                     generated_minutes.append((log.entity_id, d["seconds_since_start"] / 60))
             elif log.action_type == "REPORT_EXPORTED":
@@ -112,8 +165,17 @@ class KpiService:
                 if secs is not None:
                     encoding_all.append(secs)
                     (encoding_ocr if d.get("entry_mode") == "OCR" else encoding_manual).append(secs)
-            elif log.action_type == "OCR_FIELD_CORRECTED" and in_scope(log, d) and d.get("kind") != "filled_in":
-                corrections += 1
+                if d.get("entry_mode") == "OCR":
+                    ocr_confirmed += 1
+            elif log.action_type == "OCR_FIELD_CORRECTED" and in_scope(log, d):
+                field = d.get("field")
+                if d.get("kind") == "filled_in":
+                    if field in field_missed:
+                        field_missed[field] += 1
+                else:
+                    corrections += 1
+                    if field in field_corrected:
+                        field_corrected[field] += 1
             elif log.action_type == "EXPENSE_UPDATED" and in_scope(log, d):
                 edits += 1
             elif log.action_type == "EXPENSE_RETURNED" and in_scope(log, d):
@@ -123,8 +185,20 @@ class KpiService:
 
         # K1: start of compilation to first export; fall back to start -> generation when never exported
         k1 = []
+        k1_reports = []
         for report_id, gen_minutes in generated_minutes:
-            k1.append(first_export.get(report_id, gen_minutes))
+            minutes = first_export.get(report_id, gen_minutes)
+            k1.append(minutes)
+            k1_reports.append(ReportTiming(report_id=report_id, report_number=report_numbers.get(report_id, ""),
+                                           minutes=round(minutes, 1)))
+        ocr_fields = []
+        for field, label in OCR_FIELD_LABELS.items():
+            corrected, missed = field_corrected[field], field_missed[field]
+            kept = max(ocr_confirmed - corrected - missed, 0)
+            ocr_fields.append(OcrFieldStat(
+                field=field, label=label, receipts=ocr_confirmed, corrected=corrected, missed=missed,
+                kept_pct=round(kept / ocr_confirmed * 100, 1) if ocr_confirmed else None,
+            ))
         live = [e for e in expenses if e.status != "REJECTED"]
         with_receipt = sum(1 for e in live if e.receipt_images)
         with_funding = sum(1 for e in live if any(s.funding_source in ("DOST_REIMBURSABLE", "CITU_COUNTERPART") for s in e.splits))
@@ -153,8 +227,75 @@ class KpiService:
             k15_sus_responses=sus.responses,
             receipts_scanned=scans,
             expenses_total=len(expenses),
+            k1_reports=k1_reports,
+            ocr_receipts_confirmed=ocr_confirmed,
+            ocr_fields=ocr_fields,
             notes=notes,
         )
+
+    # ------------------------------------------------------------------
+    # Timed-simulation baselines (SDD Table 4.3)
+    # ------------------------------------------------------------------
+    @staticmethod
+    def get_baselines(db: Session) -> BaselinesResponse:
+        stored = {b.key: b for b in EvaluationBaselineRepository.get_all(db)}
+        rows = []
+        latest = None
+        for key, label, kind in BASELINE_ROWS:
+            b = stored.get(key)
+            rows.append(BaselineRow(
+                key=key, label=label, kind=kind,
+                as_is_minutes=b.as_is_minutes if b else None,
+                to_be_minutes=b.to_be_minutes if b and kind == "phase" else None,
+                note=b.note if b else None,
+            ))
+            if b and b.updated_at and (latest is None or b.updated_at > latest.updated_at):
+                latest = b
+        updated_by = None
+        if latest and latest.updated_by_id:
+            user = UserRepository.get_by_id(db, latest.updated_by_id)
+            updated_by = user.full_name if user else None
+        return BaselinesResponse(rows=rows, updated_at=latest.updated_at if latest else None, updated_by=updated_by)
+
+    @staticmethod
+    def save_baselines(db: Session, body: BaselinesUpdate, acting_user: User, client_ip: str | None) -> BaselinesResponse:
+        allowed = {key: kind for key, _label, kind in BASELINE_ROWS}
+        unknown = [r.key for r in body.rows if r.key not in allowed]
+        if unknown:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Unknown baseline key(s): {', '.join(unknown)}")
+        now = datetime.now(timezone.utc)
+        changes = []
+        try:
+            for r in body.rows:
+                row = EvaluationBaselineRepository.get_by_key(db, r.key)
+                if row is None:
+                    row = EvaluationBaselineRepository.add(db, EvaluationBaseline(key=r.key))
+                before = {"as_is": str(row.as_is_minutes) if row.as_is_minutes is not None else None,
+                          "to_be": str(row.to_be_minutes) if row.to_be_minutes is not None else None}
+                row.as_is_minutes = r.as_is_minutes
+                row.to_be_minutes = r.to_be_minutes if allowed[r.key] == "phase" else None
+                row.note = (r.note or "").strip() or None
+                row.updated_by_id = acting_user.id
+                row.updated_at = now
+                after = {"as_is": str(row.as_is_minutes) if row.as_is_minutes is not None else None,
+                         "to_be": str(row.to_be_minutes) if row.to_be_minutes is not None else None}
+                if before != after:
+                    changes.append({"key": r.key, "before": before, "after": after})
+            ActivityLogRepository.insert(
+                db=db,
+                action_type="BASELINES_UPDATED",
+                entity_name="evaluation_baselines",
+                entity_id=None,
+                user_id=acting_user.id,
+                details={"changes": changes},
+                ip_address=client_ip,
+                commit=False,
+            )
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        return KpiService.get_baselines(db)
 
 
 class SusService:
@@ -189,10 +330,14 @@ class SusService:
     def summary(db: Session) -> SusSummary:
         rows = list(db.execute(select(SusResponse)).scalars().all())
         if not rows:
-            return SusSummary(responses=0, mean=None, median=None, min=None, max=None, meets_target=None, item_means=[None] * 10)
+            return SusSummary(responses=0, mean=None, median=None, min=None, max=None, meets_target=None,
+                              item_means=[None] * 10, item_contributions=[None] * 10, scores=[], band=None)
         scores = [float(r.score) for r in rows]
         answers = [json.loads(r.answers_json) for r in rows]
         item_means = [round(statistics.mean(a[i] for a in answers), 2) for i in range(10)]
+        # Odd statements are positive (answer - 1), even ones negative (5 - answer): 0-4 points each
+        item_contributions = [round(statistics.mean((a[i] - 1) if i % 2 == 0 else (5 - a[i]) for a in answers), 2)
+                              for i in range(10)]
         mean = round(statistics.mean(scores), 1)
         return SusSummary(
             responses=len(rows),
@@ -202,4 +347,7 @@ class SusService:
             max=max(scores),
             meets_target=mean >= 70,
             item_means=item_means,
+            item_contributions=item_contributions,
+            scores=sorted(scores),
+            band=sus_band(mean),
         )

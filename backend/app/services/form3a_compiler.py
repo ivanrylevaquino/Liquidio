@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from backend.app.models.liquidation_report import LiquidationReport
 from backend.app.repositories.line_item_budget_repository import LineItemBudgetRepository
 from backend.app.repositories.report_repository import ReportRepository
+from backend.app.services.report_narrative import period_in_words, template_narrative
 from backend.app.schemas.report import (
     LineItemReportRow,
     ReportDetail,
@@ -128,7 +129,7 @@ def compile_report(db: Session, report: LiquidationReport) -> ReportDetail:
         )
 
     dost_total = Decimal(str(report.total_disbursed_dost))
-    return ReportDetail(
+    detail = ReportDetail(
         summary=report_summary(report),
         project_code=project.project_code,
         project_title=project.title,
@@ -150,4 +151,7 @@ def compile_report(db: Session, report: LiquidationReport) -> ReportDetail:
             annex_count=len(citu_rows),
         ),
         warnings=warnings,
+        period_label=period_in_words(report.period_start, report.period_end),
     )
+    detail.summary_text = template_narrative(detail)
+    return detail

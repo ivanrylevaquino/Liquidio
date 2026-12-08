@@ -4,7 +4,10 @@ import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { apiJson, downloadFile } from '../services/api'
 import { formatPhp, formatDateTime } from '../utils/format'
+import '../components/charts/viz.css'
 import AIInsightsCard from '../components/AIInsightsCard.vue'
+import BudgetUseBar from '../components/charts/BudgetUseBar.vue'
+import SegmentedShareBar from '../components/charts/SegmentedShareBar.vue'
 
 const route = useRoute()
 const report = ref(null)
@@ -39,7 +42,7 @@ async function download(format) {
         <div>
           <h2>{{ report.summary.report_number }}</h2>
           <p class="subtitle">
-            {{ report.project_code }} — {{ report.project_title }} · Period {{ report.summary.period_start }} → {{ report.summary.period_end }}
+            {{ report.project_code }} — {{ report.project_title }} · {{ report.period_label }}
             · Generated {{ formatDateTime(report.summary.generated_at) }} by {{ report.summary.generated_by }}
           </p>
         </div>
@@ -53,6 +56,33 @@ async function download(format) {
       <div v-if="report.warnings.length" class="alert alert-warn">
         <strong>Check before submission</strong>
         <ul><li v-for="(w, i) in report.warnings" :key="i">{{ w }}</li></ul>
+      </div>
+
+      <div class="card glance viz-root">
+        <h3>At a glance</h3>
+        <p v-for="(para, i) in report.summary_text.split(/\n\s*\n/)" :key="i" class="para">{{ para }}</p>
+
+        <h4>DOST budget per line item</h4>
+        <div class="viz-legend legend" aria-hidden="true">
+          <span><i class="viz-swatch" style="background: #84b9f3"></i>Earlier reports</span>
+          <span><i class="viz-swatch" style="background: var(--series-dost)"></i>This report</span>
+          <span><i class="viz-swatch" style="background: var(--meter-track-ok)"></i>Remaining</span>
+          <span><i class="viz-swatch" style="background: var(--status-critical)"></i>Over budget</span>
+        </div>
+        <div class="use-list">
+          <template v-for="li in report.line_items" :key="li.line_item_id">
+            <div class="use-name"><strong>{{ li.item_code }}</strong> <span class="small muted">{{ li.category_name }}</span></div>
+            <BudgetUseBar :approved="li.approved_dost" :prior="li.prior_dost" :current="li.this_report" :label="li.item_code" />
+          </template>
+        </div>
+
+        <h4>This report by funding source</h4>
+        <SegmentedShareBar
+          :parts="[
+            { name: 'DOST reimbursable', value: report.totals.dost_this_report, color: 'var(--series-dost)' },
+            { name: 'CIT-U counterpart', value: report.totals.citu_this_report, color: 'var(--series-citu)' }
+          ]"
+          label="DOST vs CIT-U share of this report" />
       </div>
 
       <div class="card-grid">
@@ -116,5 +146,10 @@ async function download(format) {
 </template>
 
 <style scoped>
+.glance .para { font-size: 0.92rem; line-height: 1.55; margin-bottom: 0.5rem; max-width: 880px; }
+.glance h4 { font-size: 0.9rem; margin: 1rem 0 0.4rem; color: #334155; }
+.glance .legend { margin-bottom: 0.4rem; }
+.use-list { display: grid; grid-template-columns: minmax(180px, 280px) 1fr; gap: 0.45rem 1rem; align-items: center; }
+@media (max-width: 640px) { .use-list { grid-template-columns: 1fr; } }
 .big { font-size: 1.35rem; font-weight: 650; margin: 0.15rem 0; }
 </style>

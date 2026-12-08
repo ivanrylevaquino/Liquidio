@@ -162,10 +162,14 @@ Tests always run on a throwaway SQLite file, never on the `DATABASE_URL` from `.
 
 | What | How |
 |---|---|
-| K1 report time, K2 encoding time, K5, K8, K9, K10 | *Evaluation* screen (approver/admin), computed from the activity log |
+| K1 report time, K2 encoding time, K5, K8, K9, K10 | *Evaluation* screen (approver/admin): scorecard with target verdicts and charts, computed from the activity log |
+| As-Is vs To-Be (SDD Table 4.3) | Enter the timed-simulation minutes per phase on the *Evaluation* screen; Δ and Δ% and before/after bars are shown |
 | K15 usability | Staff fill in *Survey* (`/survey`, standard 10-item SUS); results appear on *Evaluation* |
 | K13 OCR accuracy | `python scripts/ocr_benchmark.py --images DIR --labels labels.csv [--expensify expensify.csv]` compares this pipeline, plain Tesseract and Expensify values per field |
 | As-Is baseline | Timed simulation and Table 4.3 in SDD §4.6 (done by the team with office staff) |
+
+`scripts/demo_data.py` loads a demonstration project through the API (fictional vendors, receipts stamped
+"SAMPLE – DEMO DATA"). Its encoding and report times are simulated: never report them as results.
 
 The targets (report ≤ 60 min, OCR benchmarked on ≥ 100 Philippine receipts, SUS ≥ 70) are met only once these
 measurements are taken with real receipts and staff; the system provides the instruments, not the results.
