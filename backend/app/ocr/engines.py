@@ -159,15 +159,26 @@ class RapidOcrEngine(OcrEngine):
                 if RapidOcrEngine._engine is None and not RapidOcrEngine._import_failed:
                     try:
                         from rapidocr_onnxruntime import RapidOCR  # type: ignore
-                        import rapidocr_onnxruntime.utils as rapid_utils  # type: ignore
+                        import importlib
                         options = {}
                         if settings.OCR_DET_LIMIT > 0:
                             # Detect on a smaller copy: much less memory, crops still read at full size
                             options = dict(det_model_path=None, det_limit_side_len=settings.OCR_DET_LIMIT,
                                            det_limit_type="max")
                         # RapidOCR has no thread option; cap ONNX Runtime threads while its sessions
-                        # are created (one thread pool per CPU core otherwise ~doubles peak memory)
-                        original = rapid_utils.SessionOptions
+                        # are created (one thread pool per CPU core otherwise ~doubles peak memory).
+                        # Written for rapidocr-onnxruntime 1.2.3; skipped if the internals differ.
+                        rapid_utils, original = None, None
+                        for module_name in ("rapidocr_onnxruntime.utils", "rapidocr_onnxruntime.utils.infer_engine"):
+                            try:
+                                candidate = importlib.import_module(module_name)
+                            except ImportError:
+                                continue
+                            if hasattr(candidate, "SessionOptions"):
+                                rapid_utils, original = candidate, candidate.SessionOptions
+                                break
+                        if rapid_utils is None:
+                            logger.warning("RapidOCR thread cap not applied (unexpected package layout)")
 
                         def limited_session_options():
                             opts = original()
@@ -175,13 +186,16 @@ class RapidOcrEngine(OcrEngine):
                             opts.inter_op_num_threads = 1
                             return opts
 
-                        rapid_utils.SessionOptions = limited_session_options
+                        if rapid_utils is not None:
+                            rapid_utils.SessionOptions = limited_session_options
                         try:
                             RapidOcrEngine._engine = RapidOCR(**options)
                         finally:
-                            rapid_utils.SessionOptions = original
+                            if rapid_utils is not None:
+                                rapid_utils.SessionOptions = original
                     except Exception as exc:  # ImportError or model load failure
-                        logger.info("RapidOCR not available: %s", exc)
+                        # WARNING so the reason shows in the hosting logs (e.g. Render)
+                        logger.warning("RapidOCR could not be loaded: %r", exc, exc_info=True)
                         RapidOcrEngine._import_failed = True
         return RapidOcrEngine._engine
 

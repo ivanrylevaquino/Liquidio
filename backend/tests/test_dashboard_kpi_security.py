@@ -139,3 +139,8 @@ def test_head_requests_are_answered_for_uptime_monitors(client):
     if os.path.exists(FRONTEND_DIST):
         assert client.head("/projects").status_code == 200
         assert client.head("/login").headers["content-type"].startswith("text/html")
+
+
+def test_health_reports_live_commit(client, monkeypatch):
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "abc1234def5678")
+    assert client.get("/api/health").json()["commit"] == "abc1234"

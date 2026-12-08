@@ -21,11 +21,12 @@ WORKDIR /app
 COPY backend/requirements.txt backend/requirements.txt
 RUN pip install -r backend/requirements.txt
 
-# Optional OCR (RapidOCR). Installed with the headless OpenCV build so no system
-# graphics libraries are needed; the models ship inside the wheel.
+# Optional OCR (RapidOCR). Pinned to 1.2.3: the version the memory profile and tests were
+# measured with (1.4.x changed its internals and needs extra packages). Installed with the
+# headless OpenCV build so no system graphics libraries are needed; the models ship in the wheel.
 ARG INSTALL_OCR=1
 RUN if [ "$INSTALL_OCR" = "1" ]; then \
-      pip install --no-deps "rapidocr-onnxruntime>=1.2.3" && \
+      pip install --no-deps "rapidocr-onnxruntime==1.2.3" && \
       pip install onnxruntime opencv-python-headless numpy pyclipper shapely pyyaml six ; \
     fi
 
