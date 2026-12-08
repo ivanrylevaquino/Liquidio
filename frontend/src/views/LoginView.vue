@@ -73,11 +73,21 @@ async function handleLogin() {
           <span v-else>Sign In</span>
         </button>
       </form>
+
+      <p class="login-footer"><router-link to="/privacy">Privacy policy</router-link></p>
     </div>
   </div>
 </template>
 
 <style scoped>
+.login-footer {
+  margin-top: 1.25rem;
+  text-align: center;
+  font-size: 0.8rem;
+}
+.login-footer a {
+  color: #64748b;
+}
 .login-wrapper {
   display: flex;
   justify-content: center;
