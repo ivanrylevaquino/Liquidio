@@ -128,3 +128,14 @@ def test_force_https_redirects_but_keeps_health_check():
     finally:
         settings.FORCE_HTTPS = False
         importlib.reload(main_module)
+
+
+def test_head_requests_are_answered_for_uptime_monitors(client):
+    """UptimeRobot checks with HEAD; a 405 made the monitor report the site as down."""
+    import os
+    from backend.app.main import FRONTEND_DIST
+    res = client.head("/api/health")
+    assert res.status_code == 200 and res.content == b""
+    if os.path.exists(FRONTEND_DIST):
+        assert client.head("/projects").status_code == 200
+        assert client.head("/login").headers["content-type"].startswith("text/html")
