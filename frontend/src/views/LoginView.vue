@@ -74,7 +74,11 @@ async function handleLogin() {
         </button>
       </form>
 
-      <p class="login-footer"><router-link to="/privacy">Privacy policy</router-link></p>
+      <p class="login-footer">
+        <router-link to="/privacy">Privacy policy</router-link>
+        <span aria-hidden="true"> · </span>
+        <router-link to="/terms">Terms of service</router-link>
+      </p>
     </div>
   </div>
 </template>
@@ -85,6 +89,7 @@ async function handleLogin() {
   text-align: center;
   font-size: 0.8rem;
 }
+.login-footer,
 .login-footer a {
   color: #64748b;
 }
