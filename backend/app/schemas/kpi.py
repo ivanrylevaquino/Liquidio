@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import List, Literal
 from pydantic import BaseModel, Field
 
@@ -20,6 +21,22 @@ class DurationStats(BaseModel):
     max: float | None
 
 
+class ReportTiming(BaseModel):
+    report_id: int
+    report_number: str
+    minutes: float
+
+
+class OcrFieldStat(BaseModel):
+    """How often staff kept an OCR value as read, per receipt field (in-use estimate, not the K13 benchmark)."""
+    field: str
+    label: str
+    receipts: int
+    corrected: int
+    missed: int
+    kept_pct: float | None
+
+
 class KpiSummary(BaseModel):
     project_id: int | None
     k1_report_minutes: DurationStats
@@ -39,6 +56,9 @@ class KpiSummary(BaseModel):
     k15_sus_responses: int
     receipts_scanned: int
     expenses_total: int
+    k1_reports: List[ReportTiming] = Field(default_factory=list)
+    ocr_receipts_confirmed: int = 0
+    ocr_fields: List[OcrFieldStat] = Field(default_factory=list)
     notes: List[str] = Field(default_factory=list)
 
 
@@ -61,3 +81,33 @@ class SusSummary(BaseModel):
     target: float = 70.0
     meets_target: bool | None
     item_means: List[float | None]
+    # Points each statement adds to the score (0-4, higher is better for every item)
+    item_contributions: List[float | None] = Field(default_factory=list)
+    scores: List[float] = Field(default_factory=list)
+    band: str | None = None
+
+
+class BaselineRow(BaseModel):
+    key: str
+    label: str
+    kind: Literal["phase", "kpi"]
+    as_is_minutes: Decimal | None = None
+    to_be_minutes: Decimal | None = None
+    note: str | None = None
+
+
+class BaselinesResponse(BaseModel):
+    rows: List[BaselineRow]
+    updated_at: datetime | None = None
+    updated_by: str | None = None
+
+
+class BaselineIn(BaseModel):
+    key: str = Field(..., max_length=50)
+    as_is_minutes: Decimal | None = Field(default=None, ge=0, le=100000)
+    to_be_minutes: Decimal | None = Field(default=None, ge=0, le=100000)
+    note: str | None = Field(default=None, max_length=255)
+
+
+class BaselinesUpdate(BaseModel):
+    rows: List[BaselineIn] = Field(..., min_length=1, max_length=20)

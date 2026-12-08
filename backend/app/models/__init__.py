@@ -10,6 +10,7 @@ from backend.app.models.liquidation_report import LiquidationReport
 from backend.app.models.report_expense_item import ReportExpenseItem
 from backend.app.models.activity_log import ActivityLog
 from backend.app.models.sus_response import SusResponse
+from backend.app.models.evaluation_baseline import EvaluationBaseline
 
 __all__ = [
     "Base",
@@ -24,4 +25,5 @@ __all__ = [
     "ReportExpenseItem",
     "ActivityLog",
     "SusResponse",
+    "EvaluationBaseline",
 ]

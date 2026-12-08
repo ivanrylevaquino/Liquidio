@@ -98,3 +98,5 @@ class ReportDetail(BaseModel):
     line_items: List[LineItemReportRow]
     totals: ReportTotals
     warnings: List[str] = Field(default_factory=list)
+    period_label: str = ""   # e.g. "1 February – 30 June 2026"
+    summary_text: str = ""   # plain-language summary built from the report's own figures

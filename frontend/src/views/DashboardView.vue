@@ -6,6 +6,8 @@ import { apiJson } from '../services/api'
 import { formatPhp } from '../utils/format'
 import MeterBar from '../components/charts/MeterBar.vue'
 import MonthlySpendChart from '../components/charts/MonthlySpendChart.vue'
+import LineChart from '../components/charts/LineChart.vue'
+import { formatCompactPhp } from '../utils/format'
 import '../components/charts/viz.css'
 
 const route = useRoute()
@@ -49,6 +51,35 @@ const burn = computed(() => {
   const used = t.value.pct_total ?? 0
   const elapsed = summary.value.timeline_elapsed_pct
   return { used, elapsed, ahead: used - elapsed }
+})
+
+// Burn-up: money spent so far (DOST + CIT-U) against an even pace that would use the whole
+// approved budget by the project's end date
+const burnUp = computed(() => {
+  const sm = summary.value
+  if (!sm) return null
+  const start = new Date(sm.start_date + 'T00:00:00')
+  const end = new Date(sm.end_date + 'T00:00:00')
+  const today = new Date()
+  const last = today < end ? today : end
+  const budget = Number(sm.totals.approved_dost) + Number(sm.totals.approved_citu)
+  const byMonth = Object.fromEntries(sm.monthly.map(m => [m.month, Number(m.dost) + Number(m.citu)]))
+  const labels = []
+  const spent = []
+  const pace = []
+  let running = 0
+  const cursor = new Date(start.getFullYear(), start.getMonth(), 1)
+  while (cursor <= last) {
+    const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`
+    running += byMonth[key] || 0
+    const monthEnd = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0)
+    const frac = Math.min(1, Math.max(0, (monthEnd - start) / (end - start || 1)))
+    labels.push(cursor.toLocaleDateString('en-PH', { month: 'short', year: '2-digit' }))
+    spent.push(Math.round(running * 100) / 100)
+    pace.push(Math.round(budget * frac * 100) / 100)
+    cursor.setMonth(cursor.getMonth() + 1)
+  }
+  return { labels, spent, pace, budget }
 })
 
 function lineStatus(pct, used, allotted) {
@@ -148,6 +179,24 @@ function lineStatus(pct, used, allotted) {
           </table>
         </div>
         <p v-if="!summary.items.length" class="empty">No line items configured.</p>
+      </div>
+
+      <div class="card" v-if="burnUp && burnUp.labels.length">
+        <h3>Spending vs. even pace</h3>
+        <p class="small muted" style="margin-bottom: 0.5rem">
+          Cumulative spending (DOST + CIT-U) against a steady pace that uses the full approved budget
+          of ₱{{ formatPhp(burnUp.budget) }} by {{ summary.end_date }}. Above the grey line means spending faster than the timeline.
+        </p>
+        <LineChart
+          :labels="burnUp.labels"
+          :series="[
+            { key: 'pace', label: 'Even pace', color: '#a3a3a3', values: burnUp.pace },
+            { key: 'spent', label: 'Spent so far', color: 'var(--series-dost)', values: burnUp.spent }
+          ]"
+          :format="v => `₱${formatPhp(v)}`"
+          :format-tick="v => formatCompactPhp(v)"
+          caption="Cumulative spending against an even pace"
+        />
       </div>
 
       <div class="card">
