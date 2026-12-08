@@ -72,6 +72,8 @@ const UPDATED = 'December 9, 2026'
       <a :href="`mailto:${CONTACT_EMAIL}`">{{ CONTACT_EMAIL }}</a>.
     </p>
 
+    <p>See also the <router-link to="/terms">Terms of Service</router-link>.</p>
+
     <p class="back"><router-link to="/">← Back to Liquidio</router-link></p>
   </article>
 </template>

@@ -20,6 +20,7 @@ const routes = [
   { path: '/login', name: 'Login', component: LoginView, meta: { guestOnly: true } },
   // Public: linked from the login page and the Google OAuth consent screen
   { path: '/privacy', name: 'Privacy', component: () => import('../views/PrivacyView.vue') },
+  { path: '/terms', name: 'Terms', component: () => import('../views/TermsView.vue') },
   { path: '/projects', name: 'Projects', component: ProjectUserView, meta: { requiresAuth: true, roles: ALL } },
   { path: '/budgets', name: 'Budgets', component: BudgetConfigView, meta: { requiresAuth: true, roles: ALL } },
   { path: '/projects/:id/budget', name: 'ProjectBudget', component: BudgetConfigView, meta: { requiresAuth: true, roles: ALL } },
