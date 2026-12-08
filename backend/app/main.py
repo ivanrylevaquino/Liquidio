@@ -76,7 +76,8 @@ app.include_router(report_controller.router)
 app.include_router(kpi_controller.router)
 
 
-@app.get("/api/health", tags=["Health"])
+# HEAD as well as GET: uptime monitors (e.g. UptimeRobot) check with HEAD requests
+@app.api_route("/api/health", methods=["GET", "HEAD"], tags=["Health"])
 def health_check():
     """System health check endpoint verifying backend connectivity."""
     return {
@@ -92,7 +93,7 @@ FRONTEND_DIST = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".
 if os.path.exists(FRONTEND_DIST):
     app.mount("/assets", StaticFiles(directory=os.path.join(FRONTEND_DIST, "assets")), name="assets")
 
-    @app.get("/{full_path:path}", include_in_schema=False)
+    @app.api_route("/{full_path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     async def serve_spa(full_path: str):
         # Explicitly do NOT handle API or docs routes; let them 404 or route properly
         if (
