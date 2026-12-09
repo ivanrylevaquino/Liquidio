@@ -38,9 +38,16 @@ TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_
 @pytest.fixture(scope="session", autouse=True)
 def prepare_test_database():
     """Ensure schema is in place on test database."""
+    standalone = "liquidio_test_standalone.db" in settings.DATABASE_URL
+    if standalone:
+        # A file left over from an earlier run may have an outdated schema
+        # (create_all does not add new columns), so rebuild it from scratch.
+        Base.metadata.drop_all(bind=test_engine)
     Base.metadata.create_all(bind=test_engine)
     yield
-    if "liquidio_test_standalone.db" in settings.DATABASE_URL:
+    # Close pooled connections so Windows releases the file lock before removal.
+    test_engine.dispose()
+    if standalone:
         db_file = settings.DATABASE_URL.replace("sqlite:///", "")
         if os.path.exists(db_file):
             try:
