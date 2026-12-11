@@ -83,10 +83,11 @@ const canReview = computed(() => authStore.hasRole('APPROVER', 'ADMIN'))
   width: 280px;
   max-width: 85vw;
   transform: translateX(-100%);
-  transition: transform 150ms;
+  visibility: hidden;
+  transition: transform 150ms, visibility 0s linear 150ms;
   z-index: 35;
 }
-.sidebar.mobile.open { transform: translateX(0); }
+.sidebar.mobile.open { transform: translateX(0); visibility: visible; transition: transform 150ms; }
 .sidebar-backdrop {
   position: fixed;
   inset: 0;

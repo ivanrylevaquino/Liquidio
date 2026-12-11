@@ -278,7 +278,7 @@ onMounted(async () => {
               <td class="text-right">{{ formatPHP(p.total_citu_budget) }}</td>
               <td class="text-center">
                 <button @click="goToBudgetConfig(p.id)" class="btn-lib" title="Configure Approved Line-Item Budget">
-                  Setup LIB &rarr;
+                  Set up budget
                 </button>
               </td>
             </tr>

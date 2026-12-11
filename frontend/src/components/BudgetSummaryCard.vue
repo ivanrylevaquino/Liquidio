@@ -52,12 +52,12 @@ const totalProjectBudget = computed(() => {
       <!-- DOST Card -->
       <div class="kpi-card" :class="{ 'card-overrun': isDostOverrun }">
         <div class="kpi-header">
-          <span class="agency-tag tag-dost">DOST Grant</span>
+          <span class="agency-tag tag-dost">DOST grant</span>
           <span v-if="isDostOverrun" class="badge-warn">Overrun</span>
         </div>
         <div class="kpi-value">{{ formatPHP(sumDostAllotment) }}</div>
         <div class="kpi-subtext">
-          Approved Allotments / Cap: <b>{{ formatPHP(project.total_dost_budget) }}</b>
+          Ceiling: <b>{{ formatPHP(project.total_dost_budget) }}</b>
         </div>
       </div>
 
@@ -69,14 +69,14 @@ const totalProjectBudget = computed(() => {
         </div>
         <div class="kpi-value">{{ formatPHP(sumCituAllotment) }}</div>
         <div class="kpi-subtext">
-          Approved Allotments / Cap: <b>{{ formatPHP(project.total_citu_budget) }}</b>
+          Ceiling: <b>{{ formatPHP(project.total_citu_budget) }}</b>
         </div>
       </div>
 
       <!-- Overall Card -->
       <div class="kpi-card">
         <div class="kpi-header">
-          <span class="agency-tag tag-total">Total Funding</span>
+          <span class="agency-tag tag-total">Total funding</span>
         </div>
         <div class="kpi-value">{{ formatPHP(totalAllocated) }}</div>
         <div class="kpi-subtext">
@@ -104,7 +104,7 @@ const totalProjectBudget = computed(() => {
 }
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: var(--s4);
 }
 .kpi-card {

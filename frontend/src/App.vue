@@ -14,16 +14,26 @@ const currentUser = computed(() => authStore.user)
 const STORAGE_KEY = 'liquidio.sidebar'
 const mql = window.matchMedia('(max-width: 767px)')
 const isMobile = ref(mql.matches)
-const sidebarOpen = ref(isMobile.value ? false : localStorage.getItem(STORAGE_KEY) !== 'collapsed')
+const menuBtn = ref(null)
+
+// Storage can be blocked (private mode); the sidebar then just defaults to open.
+function storedOpen() {
+  try { return localStorage.getItem(STORAGE_KEY) !== 'collapsed' } catch { return true }
+}
+function storeOpen(open) {
+  try { localStorage.setItem(STORAGE_KEY, open ? 'open' : 'collapsed') } catch { /* ignore */ }
+}
+
+const sidebarOpen = ref(isMobile.value ? false : storedOpen())
 
 function onMql(e) {
   isMobile.value = e.matches
-  sidebarOpen.value = e.matches ? false : localStorage.getItem(STORAGE_KEY) !== 'collapsed'
+  sidebarOpen.value = e.matches ? false : storedOpen()
 }
 
 function toggleSidebar() {
   sidebarOpen.value = !sidebarOpen.value
-  if (!isMobile.value) localStorage.setItem(STORAGE_KEY, sidebarOpen.value ? 'open' : 'collapsed')
+  if (!isMobile.value) storeOpen(sidebarOpen.value)
 }
 
 function closeSidebar() {
@@ -31,7 +41,10 @@ function closeSidebar() {
 }
 
 function onKeydown(e) {
-  if (e.key === 'Escape' && isMobile.value && sidebarOpen.value) closeSidebar()
+  if (e.key === 'Escape' && isMobile.value && sidebarOpen.value) {
+    closeSidebar()
+    menuBtn.value?.focus()
+  }
 }
 
 watch(() => route.fullPath, () => {
@@ -60,6 +73,7 @@ function handleLogout() {
       <header v-if="currentUser" class="topbar">
         <button
           type="button"
+          ref="menuBtn"
           class="menu-btn"
           aria-controls="sidebar"
           :aria-expanded="sidebarOpen ? 'true' : 'false'"

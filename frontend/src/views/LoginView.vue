@@ -96,7 +96,7 @@ async function handleLogin() {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 100vh;
+  min-height: calc(100vh - 48px); /* main-content adds 24px top + bottom */
   padding: 1rem;
 }
 .login-card {
