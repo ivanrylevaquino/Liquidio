@@ -116,8 +116,9 @@ function handleLogout() {
   width: 100%;
   margin: 0 auto;
   padding: 24px;
+  padding-bottom: 88px; /* room for the back-to-top button so it never covers the last action */
 }
 @media (max-width: 480px) {
-  .main-content { padding: 12px; }
+  .main-content { padding: 12px; padding-bottom: 76px; }
 }
 </style>

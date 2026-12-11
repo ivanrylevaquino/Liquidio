@@ -94,8 +94,12 @@ function lineLabel(item) {
 <style scoped>
 .split-card { border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
 .split-head { display: flex; justify-content: space-between; align-items: center; }
-.split-row { display: grid; grid-template-columns: 200px 1fr 120px 28px; gap: 0.4rem; align-items: center; }
-.ok { color: #166534; font-weight: 600; }
-.bad { color: #b91c1c; font-weight: 600; }
-@media (max-width: 640px) { .split-row { grid-template-columns: 1fr 1fr; } .li { grid-column: 1 / -1; } }
+/* Source + amount (+ remove) on one line, line item full width below, so the line item stays readable in the narrow card. */
+.split-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px 28px; gap: 0.4rem; align-items: center; padding-bottom: 0.4rem; border-bottom: 1px solid var(--rule); }
+.split-row .src { grid-column: 1; grid-row: 1; }
+.split-row .amt { grid-column: 2; grid-row: 1; }
+.split-row .icon-btn { grid-column: 3; grid-row: 1; }
+.split-row .li { grid-column: 1 / -1; grid-row: 2; }
+.ok { color: var(--ok); font-weight: 600; }
+.bad { color: var(--bad); font-weight: 600; }
 </style>

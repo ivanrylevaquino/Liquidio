@@ -44,7 +44,7 @@ const UPDATED = 'December 9, 2026'
       stored in the project office's Google Drive and are subject to Google's terms. Keep the paper originals
       as required by your office and by DOST / COA rules; Liquidio records where each one is filed but does
       not replace it. How personal data is handled is described in the
-      <router-link to="/privacy">Privacy Policy</router-link>.
+      <router-link to="/privacy">Privacy policy</router-link>.
     </p>
 
     <h2>Availability</h2>

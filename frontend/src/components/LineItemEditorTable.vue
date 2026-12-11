@@ -101,7 +101,7 @@ function formatPHP(amount) {
           <input v-model="newForm.item_code" placeholder="Code" required />
         </div>
         <div class="input-col col-span-2">
-          <label>Category Description</label>
+          <label>Category name</label>
           <input v-model="newForm.category_name" placeholder="Descriptive Name" required />
         </div>
         <div class="input-col">
@@ -113,7 +113,7 @@ function formatPHP(amount) {
           <input type="number" step="0.01" min="0" v-model="newForm.citu_allotment" required />
         </div>
         <div class="action-col">
-          <button type="submit" class="btn-save">Save Line Item</button>
+          <button type="submit" class="btn-save">Save line item</button>
         </div>
       </form>
     </div>
@@ -122,8 +122,8 @@ function formatPHP(amount) {
       <table class="budget-table">
         <thead>
           <tr>
-            <th>Item Code</th>
-            <th>Category Name</th>
+            <th>Item code</th>
+            <th>Category name</th>
             <th class="text-right">Approved DOST</th>
             <th class="text-right">Remaining DOST</th>
             <th class="text-right">Approved CIT-U</th>
@@ -171,7 +171,7 @@ function formatPHP(amount) {
           </tr>
           <tr v-if="items.length === 0">
             <td colspan="7" class="empty-cell">
-              No line items configured for this project yet. Click <b>+ Add Line Item</b> to set up allotments.
+              No line items configured for this project yet. Click <b>Add line item</b> to set up allotments.
             </td>
           </tr>
         </tbody>

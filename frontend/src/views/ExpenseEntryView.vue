@@ -140,7 +140,7 @@ onMounted(fetchProjects)
         </select>
         <template v-if="canEncode">
           <button type="button" class="btn btn-primary" @click="goScan" :disabled="!selectedProjectId || lineItems.length === 0">Scan receipt</button>
-          <button type="button" class="btn" @click="openManual" :disabled="!selectedProjectId || lineItems.length === 0">+ Manual Entry</button>
+          <button type="button" class="btn" @click="openManual" :disabled="!selectedProjectId || lineItems.length === 0">Manual entry</button>
         </template>
       </div>
     </div>

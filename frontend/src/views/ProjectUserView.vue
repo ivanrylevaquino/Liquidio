@@ -251,7 +251,7 @@ onMounted(async () => {
             <input type="number" step="0.01" min="0" v-model="projectForm.total_citu_budget" required />
           </div>
           <div class="full-width form-actions">
-            <button type="submit" class="btn btn-primary">Save Project</button>
+            <button type="submit" class="btn btn-primary">Save project</button>
           </div>
         </form>
       </div>
@@ -261,7 +261,7 @@ onMounted(async () => {
         <table class="data-table" v-if="projects.length > 0">
           <thead>
             <tr>
-              <th>Project Code</th>
+              <th>Project code</th>
               <th>Title</th>
               <th>Timeline</th>
               <th>DOST Budget</th>
@@ -285,7 +285,7 @@ onMounted(async () => {
           </tbody>
         </table>
         <div v-else class="empty-state">
-          <p>No projects registered yet. Click <b>+ New Project</b> to register your first project profile.</p>
+          <p>No projects registered yet. Click <b>New project</b> to add one.</p>
         </div>
       </div>
     </div>
@@ -327,7 +327,7 @@ onMounted(async () => {
             </select>
           </div>
           <div class="full-width form-actions">
-            <button type="submit" class="btn btn-primary">Create User Account</button>
+            <button type="submit" class="btn btn-primary">Create user</button>
           </div>
         </form>
       </div>
@@ -338,7 +338,7 @@ onMounted(async () => {
           <thead>
             <tr>
               <th>Username</th>
-              <th>Full Name</th>
+              <th>Full name</th>
               <th>Email</th>
               <th>Role</th>
               <th>Status</th>

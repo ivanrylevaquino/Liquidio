@@ -69,7 +69,7 @@ async function handleLogin() {
 
         <button type="submit" class="btn-submit" :disabled="isLoading">
           <span v-if="isLoading">Signing in...</span>
-          <span v-else>Sign In</span>
+          <span v-else>Sign in</span>
         </button>
       </form>
 
@@ -96,7 +96,7 @@ async function handleLogin() {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: calc(100vh - 48px); /* main-content adds 24px top + bottom */
+  min-height: calc(100vh - 112px); /* main-content adds 24px top + 88px bottom */
   padding: 1rem;
 }
 .login-card {
