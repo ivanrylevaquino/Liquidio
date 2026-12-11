@@ -10,6 +10,7 @@ import ManualExpenseModal from '../components/ManualExpenseModal.vue'
 import ExpenseValidationBanner from '../components/ExpenseValidationBanner.vue'
 import ExpenseDetailDrawer from '../components/ExpenseDetailDrawer.vue'
 import DriveLinkBadge from '../components/DriveLinkBadge.vue'
+import WorkflowSteps from '../components/WorkflowSteps.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -148,6 +149,7 @@ onMounted(() => {
         </template>
       </div>
     </div>
+    <WorkflowSteps :current="2" />
 
     <div v-if="errorMessage" class="alert alert-error">{{ errorMessage }}</div>
     <div v-if="selectedProjectId && lineItems.length === 0 && !isLoading" class="alert alert-warn">

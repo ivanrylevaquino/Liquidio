@@ -6,6 +6,7 @@ import { useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { formatPhp, FUNDING_LABELS, STATUS_LABELS } from '../utils/format'
 import ExpenseDetailDrawer from '../components/ExpenseDetailDrawer.vue'
+import WorkflowSteps from '../components/WorkflowSteps.vue'
 
 const route = useRoute()
 const authStore = useAuthStore()
@@ -93,6 +94,7 @@ function fundingText(exp) {
         </select>
       </div>
     </div>
+    <WorkflowSteps :current="3" />
 
     <div class="tabs">
       <button v-for="s in ['PENDING_REVIEW', 'RETURNED', 'APPROVED', 'REJECTED', 'LIQUIDATED']" :key="s" type="button"

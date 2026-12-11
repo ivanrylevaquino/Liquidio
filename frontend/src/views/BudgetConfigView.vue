@@ -5,6 +5,7 @@ import { apiFetch } from '../services/api'
 import { useAuthStore } from '../stores/auth'
 import BudgetSummaryCard from '../components/BudgetSummaryCard.vue'
 import LineItemEditorTable from '../components/LineItemEditorTable.vue'
+import WorkflowSteps from '../components/WorkflowSteps.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -137,6 +138,7 @@ onMounted(() => {
         </select>
       </div>
     </div>
+    <WorkflowSteps :current="1" />
 
     <!-- Alert Banners -->
     <div v-if="errorMessage" class="alert alert-error">

@@ -3,6 +3,7 @@ import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore, ROLE_LABELS } from '../stores/auth'
 import { apiFetch } from '../services/api'
+import WorkflowSteps from '../components/WorkflowSteps.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -200,6 +201,7 @@ onMounted(async () => {
         </button>
       </div>
     </div>
+    <WorkflowSteps :current="1" />
 
     <!-- Alert Banners -->
     <div v-if="errorMessage" class="alert alert-error">

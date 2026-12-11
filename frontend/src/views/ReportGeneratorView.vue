@@ -4,6 +4,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { apiJson, downloadFile, startKpiTimer } from '../services/api'
 import { formatPhp, formatDateTime } from '../utils/format'
+import WorkflowSteps from '../components/WorkflowSteps.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -118,6 +119,7 @@ async function download(report, format) {
         <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.project_code }} — {{ p.title }}</option>
       </select>
     </div>
+    <WorkflowSteps :current="4" />
 
     <div v-if="error" class="alert alert-error">{{ error }}</div>
 
