@@ -16,6 +16,7 @@ const myExpenses = ref([])
 const emptyProjects = ref([])
 const loading = ref(false)
 const error = ref('')
+const projectsLoaded = ref(false)
 
 const isEncoder = computed(() => authStore.hasRole('ENCODER'))
 const isReviewer = computed(() => authStore.hasRole('APPROVER', 'ADMIN'))
@@ -26,6 +27,7 @@ async function load() {
   const pid = projectId.value
   loading.value = true
   error.value = ''
+  summary.value = null
   try {
     const [s, e] = await Promise.all([
       apiJson(`/api/projects/${pid}/budget-summary`),
@@ -35,23 +37,19 @@ async function load() {
     summary.value = s
     myExpenses.value = e ? (e.items || []).filter(x => x.encoded_by_id === authStore.user?.id) : []
   } catch (err) {
-    error.value = err.message
+    if (pid === projectId.value) error.value = err.message
   } finally {
-    loading.value = false
+    if (pid === projectId.value) loading.value = false
   }
 }
 
 async function loadEmptyProjects() {
   if (!isAdmin.value) return
-  try {
-    const checked = await Promise.all(projects.value.slice(0, 20).map(async p => {
-      const li = await apiJson(`/api/projects/${p.id}/line-items`)
-      return (li.items || []).length === 0 ? p : null
-    }))
-    emptyProjects.value = checked.filter(Boolean)
-  } catch (err) {
-    error.value = err.message
-  }
+  const checked = await Promise.allSettled(projects.value.slice(0, 20).map(async p => {
+    const li = await apiJson(`/api/projects/${p.id}/line-items`)
+    return (li.items || []).length === 0 ? p : null
+  }))
+  emptyProjects.value = checked.filter(r => r.status === 'fulfilled' && r.value).map(r => r.value)
 }
 
 onMounted(async () => {
@@ -62,6 +60,8 @@ onMounted(async () => {
     loadEmptyProjects()
   } catch (err) {
     error.value = err.message
+  } finally {
+    projectsLoaded.value = true
   }
 })
 watch(projectId, load)
@@ -109,7 +109,7 @@ const rows = computed(() => {
     </div>
 
     <div v-if="error" class="alert alert-error">{{ error }}</div>
-    <div v-if="!projects.length && !loading && !error" class="alert alert-info">No projects yet.</div>
+    <div v-if="projectsLoaded && !projects.length && !error" class="alert alert-info">No projects yet.</div>
     <p v-if="loading && !summary" class="muted">Loading...</p>
 
     <ul v-if="rows.length" class="home-rows" :style="{ opacity: loading ? 0.6 : 1 }">

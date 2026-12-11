@@ -40,7 +40,7 @@ const statusPath = computed(() => {
   else if (st === 'RETURNED') { review.state = 'warn'; review.note = 'Returned for revision' }
   else if (st === 'REJECTED') { review.state = 'bad'; review.note = 'Rejected'; last.state = 'off'; last.note = 'Not liquidated' }
   if (st === 'RETURNED' || st === 'REJECTED') review.comment = expense.value.review_comment || ''
-  return [{ label: 'Recorded', note: '', state: st === 'PENDING_REVIEW' ? 'current' : 'done' }, review, last]
+  return [{ label: 'Recorded', note: '', state: 'done' }, review, last]
 })
 const ownExpense = computed(() => expense.value?.encoded_by_id === authStore.user?.id)
 
@@ -229,8 +229,8 @@ function describe(log) {
 </template>
 
 <style scoped>
-.status-path { list-style: none; margin: 0 0 var(--s3); padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
-.sp-step { flex: 1 1 8rem; display: flex; flex-direction: column; gap: 2px; padding: var(--s2) var(--s3); border-top: 3px solid var(--rule-strong); font-size: var(--fs-sm); color: var(--ink); }
+.status-path { list-style: none; margin: 0 0 var(--s3); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: var(--s2); }
+.sp-step { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: var(--s2) var(--s3); border-top: 3px solid var(--rule-strong); font-size: var(--fs-sm); color: var(--ink); }
 .sp-label { font-weight: 600; }
 .sp-note { font-size: var(--fs-xs); color: var(--muted); }
 .sp-done { border-top-color: var(--ok); }
