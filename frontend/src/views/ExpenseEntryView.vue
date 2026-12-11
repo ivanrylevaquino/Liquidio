@@ -124,7 +124,11 @@ function fundingText(exp) {
   return exp.splits.map(s => `${s.funding_source === 'DOST_REIMBURSABLE' ? 'DOST' : s.funding_source === 'CITU_COUNTERPART' ? 'CIT-U' : 'Personal'} ₱${formatPhp(s.allocated_amount)}`).join(' · ')
 }
 
-onMounted(fetchProjects)
+onMounted(() => {
+  const wantedStatus = String(route.query.status || '')
+  if (Object.keys(STATUS_LABELS).includes(wantedStatus)) statusFilter.value = wantedStatus
+  fetchProjects()
+})
 </script>
 
 <template>

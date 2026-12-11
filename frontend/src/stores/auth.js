@@ -18,11 +18,9 @@ export const useAuthStore = defineStore('auth', () => {
     return !!role.value && roles.includes(role.value)
   }
 
-  // UC-4.2 step 4: role-specific workspace
+  // UC-4.2 step 4: everyone starts on Home, which shows role-specific work
   function getHomeRoute() {
-    if (role.value === 'ENCODER') return '/expenses'
-    if (role.value === 'APPROVER') return '/approvals'
-    return '/projects'
+    return '/home'
   }
 
   async function login(username, password) {

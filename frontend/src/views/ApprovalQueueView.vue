@@ -2,10 +2,12 @@
 // UC-4.3 review queue: filter tabs, receipt + details drawer, batch approval of compliant items.
 import { ref, computed, onMounted, watch } from 'vue'
 import { apiJson } from '../services/api'
+import { useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { formatPhp, FUNDING_LABELS, STATUS_LABELS } from '../utils/format'
 import ExpenseDetailDrawer from '../components/ExpenseDetailDrawer.vue'
 
+const route = useRoute()
 const authStore = useAuthStore()
 const projects = ref([])
 const projectId = ref('')
@@ -39,7 +41,13 @@ async function load() {
 }
 
 onMounted(async () => {
-  try { projects.value = await apiJson('/api/projects') } catch { /* list stays empty */ }
+  const wantedStatus = String(route.query.status || '')
+  if (['PENDING_REVIEW', 'RETURNED', 'APPROVED', 'REJECTED', 'LIQUIDATED'].includes(wantedStatus)) status.value = wantedStatus
+  try {
+    projects.value = await apiJson('/api/projects')
+    const wanted = Number(route.query.project)
+    if (wanted && projects.value.some(p => p.id === wanted)) projectId.value = wanted
+  } catch { /* list stays empty */ }
   load()
 })
 watch([status, projectId], () => { selected.value = []; load() })
