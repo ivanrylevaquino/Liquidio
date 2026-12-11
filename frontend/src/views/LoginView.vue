@@ -37,7 +37,6 @@ async function handleLogin() {
       </div>
 
       <div v-if="errorMessage" class="error-banner">
-        <span class="error-icon">&#9888;</span>
         <span>{{ errorMessage }}</span>
       </div>
 
@@ -91,7 +90,7 @@ async function handleLogin() {
 }
 .login-footer,
 .login-footer a {
-  color: #64748b;
+  color: var(--muted);
 }
 .login-wrapper {
   display: flex;
@@ -103,10 +102,9 @@ async function handleLogin() {
 .login-card {
   width: 100%;
   max-width: 420px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
   padding: 2.25rem 2rem;
 }
 .login-header {
@@ -115,24 +113,22 @@ async function handleLogin() {
 }
 .badge-logo {
   display: inline-block;
-  background: #fde047;
-  color: #800000;
-  font-weight: 800;
+  background: var(--paper-warm);
+  color: var(--maroon);
+  font-weight: 600;
   font-size: 0.8rem;
   padding: 0.25rem 0.65rem;
-  border-radius: 20px;
-  letter-spacing: 0.5px;
+  border-radius: var(--radius);
   margin-bottom: 0.5rem;
 }
 .system-title {
-  color: #800000;
+  color: var(--maroon);
   font-size: 2rem;
-  font-weight: 800;
-  letter-spacing: -0.5px;
+  font-weight: 600;
   margin: 0;
 }
 .system-tagline {
-  color: #64748b;
+  color: var(--muted);
   font-size: 0.875rem;
   margin-top: 0.25rem;
 }
@@ -140,16 +136,13 @@ async function handleLogin() {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  background-color: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #b91c1c;
+  background-color: var(--bad-tint);
+  border: 1px solid var(--bad);
+  color: var(--bad);
   padding: 0.75rem 1rem;
-  border-radius: 6px;
+  border-radius: var(--radius);
   font-size: 0.875rem;
   margin-bottom: 1.25rem;
-}
-.error-icon {
-  font-weight: bold;
 }
 .login-form {
   display: flex;
@@ -164,34 +157,34 @@ async function handleLogin() {
 .form-group label {
   font-size: 0.875rem;
   font-weight: 600;
-  color: #334155;
+  color: var(--ink-2);
 }
 .form-group input {
   padding: 0.65rem 0.85rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
   font-size: 0.95rem;
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .form-group input:focus {
-  border-color: #800000;
-  box-shadow: 0 0 0 3px rgba(128, 0, 0, 0.12);
+  border-color: var(--maroon);
+  box-shadow: var(--focus);
 }
 .btn-submit {
-  background-color: #800000;
-  color: #ffffff;
+  background-color: var(--maroon);
+  color: var(--paper);
   border: none;
   padding: 0.75rem 1rem;
   font-size: 1rem;
   font-weight: 600;
-  border-radius: 6px;
+  border-radius: var(--radius);
   cursor: pointer;
   transition: background-color 0.15s;
   margin-top: 0.5rem;
 }
 .btn-submit:hover:not(:disabled) {
-  background-color: #990000;
+  background-color: var(--maroon-hover);
 }
 .btn-submit:disabled {
   opacity: 0.65;

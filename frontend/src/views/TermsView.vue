@@ -69,8 +69,8 @@ const UPDATED = 'December 9, 2026'
 
 <style scoped>
 .legal { max-width: 760px; margin: 0 auto; line-height: 1.6; }
-.legal h1 { color: var(--primary); font-size: 1.6rem; margin-bottom: 0.2rem; }
-.legal h2 { font-size: 1.1rem; margin: 1.3rem 0 0.4rem; color: #1e293b; }
+.legal h1 { color: var(--ink); font-size: var(--fs-lg); font-weight: 600; margin-bottom: 0.2rem; }
+.legal h2 { font-size: 1.1rem; margin: 1.3rem 0 0.4rem; color: var(--ink); }
 .legal p { margin: 0.5rem 0; }
 .legal ul { margin: 0.4rem 0 0.4rem 1.3rem; }
 .legal li { margin: 0.25rem 0; }
