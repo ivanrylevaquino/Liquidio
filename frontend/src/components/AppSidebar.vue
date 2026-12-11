@@ -124,7 +124,7 @@ const canReview = computed(() => authStore.hasRole('APPROVER', 'ADMIN'))
   background: #8C2A2F;
   box-shadow: inset 3px 0 0 #D4A017;
 }
-.sidebar :focus-visible { box-shadow: inset 0 0 0 2px #D4A017; }
+.sidebar :focus-visible { box-shadow: none; outline: 2px solid #D4A017; outline-offset: -2px; }
 .sidebar-footer { padding: var(--s4); background: #5A0B10; }
 .user-name { font-size: var(--fs-sm); font-weight: 600; color: #fff; word-break: break-word; }
 .user-role { font-size: var(--fs-xs); color: #D9B8B3; }

@@ -112,7 +112,7 @@ const pendingCount = computed(() => summary.value?.expense_counts?.PENDING_REVIE
 const health = computed(() => (summary.value?.items || []).slice(0, 6).map(i => {
   const used = Number(i.used_dost || 0) + Number(i.used_citu || 0)
   const allotted = Number(i.dost_allotment || 0) + Number(i.citu_allotment || 0)
-  const pct = i.pct_total == null ? (allotted > 0 ? (used / allotted) * 100 : 0) : Number(i.pct_total)
+  const pct = i.pct_total == null ? (allotted > 0 ? (used / allotted) * 100 : (used > 0 ? 100 : 0)) : Number(i.pct_total)
   return {
     id: i.line_item_id,
     name: i.category_name,
@@ -158,8 +158,8 @@ const health = computed(() => (summary.value?.items || []).slice(0, 6).map(i => 
       </template>
       <template v-else-if="isReviewer">
         <div class="hero-text">
-          <h3>{{ pendingCount > 0 ? `${pendingCount} ${pendingCount === 1 ? 'expense' : 'expenses'} waiting for you` : "You're all caught up" }}</h3>
-          <p>{{ pendingCount > 0 ? 'Check each receipt, then approve, return or reject.' : 'Nothing is waiting for review right now.' }}</p>
+          <h3>{{ !summary ? 'Review queue' : pendingCount > 0 ? `${pendingCount} ${pendingCount === 1 ? 'expense' : 'expenses'} waiting for you` : "You're all caught up" }}</h3>
+          <p>{{ !summary ? 'Checking what is waiting for review.' : pendingCount > 0 ? 'Check each receipt, then approve, return or reject.' : 'Nothing is waiting for review right now.' }}</p>
         </div>
         <div class="hero-actions">
           <router-link :to="`/approvals?project=${projectId}`" class="btn hero-btn">
