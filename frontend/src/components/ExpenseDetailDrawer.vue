@@ -29,6 +29,19 @@ const receipt = computed(() => expense.value?.receipts?.[receiptIndex.value] || 
 const canReview = computed(() =>
   props.review && expense.value?.status === 'PENDING_REVIEW' && expense.value?.encoded_by_id !== authStore.user?.id
 )
+// Recorded -> Review -> Liquidated, with the review step flagged when returned or rejected
+const statusPath = computed(() => {
+  const st = expense.value?.status
+  const review = { label: 'Review', note: '', state: 'todo' }
+  const last = { label: 'Liquidated', note: '', state: 'todo' }
+  if (st === 'PENDING_REVIEW') { review.state = 'current'; review.note = 'Waiting for review' }
+  else if (st === 'APPROVED') { review.state = 'current'; review.note = 'Approved' }
+  else if (st === 'LIQUIDATED') { review.state = 'done'; last.state = 'current' }
+  else if (st === 'RETURNED') { review.state = 'warn'; review.note = 'Returned for revision' }
+  else if (st === 'REJECTED') { review.state = 'bad'; review.note = 'Rejected'; last.state = 'off'; last.note = 'Not liquidated' }
+  if (st === 'RETURNED' || st === 'REJECTED') review.comment = expense.value.review_comment || ''
+  return [{ label: 'Recorded', note: '', state: st === 'PENDING_REVIEW' ? 'current' : 'done' }, review, last]
+})
 const ownExpense = computed(() => expense.value?.encoded_by_id === authStore.user?.id)
 
 async function load() {
@@ -121,6 +134,13 @@ function describe(log) {
               <span class="badge" :class="expense.is_valid_receipt ? 'badge-ok' : 'badge-flag'">{{ expense.is_valid_receipt ? 'Compliant' : 'Flagged' }}</span>
               <span v-if="expense.invalid_override_reason" class="badge badge-warn">Override approved</span>
             </div>
+            <ol class="status-path" aria-label="Expense status">
+              <li v-for="step in statusPath" :key="step.label" class="sp-step" :class="`sp-${step.state}`">
+                <span class="sp-label">{{ step.label }}</span>
+                <span v-if="step.note" class="sp-note">{{ step.note }}</span>
+                <span v-if="step.comment" class="sp-note">{{ step.comment }}</span>
+              </li>
+            </ol>
             <dl class="kv">
               <dt>Date</dt><dd>{{ expense.expense_date }}</dd>
               <dt>Total</dt><dd><strong>₱{{ formatPhp(expense.total_amount) }}</strong></dd>
@@ -209,6 +229,17 @@ function describe(log) {
 </template>
 
 <style scoped>
+.status-path { list-style: none; margin: 0 0 var(--s3); padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
+.sp-step { flex: 1 1 8rem; display: flex; flex-direction: column; gap: 2px; padding: var(--s2) var(--s3); border-top: 3px solid var(--rule-strong); font-size: var(--fs-sm); color: var(--ink); }
+.sp-label { font-weight: 600; }
+.sp-note { font-size: var(--fs-xs); color: var(--muted); }
+.sp-done { border-top-color: var(--ok); }
+.sp-current { border-top-color: var(--maroon); background: var(--maroon-tint); color: var(--maroon); }
+.sp-warn { border-top-color: var(--warn); background: var(--warn-tint); color: var(--warn); }
+.sp-bad { border-top-color: var(--bad); background: var(--bad-tint); color: var(--bad); }
+.sp-warn .sp-note, .sp-bad .sp-note { color: inherit; }
+.sp-todo, .sp-off { color: var(--muted); }
+.sp-off { opacity: 0.7; }
 .head { display: flex; justify-content: space-between; align-items: center; }
 .head h3 { color: var(--primary); }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
