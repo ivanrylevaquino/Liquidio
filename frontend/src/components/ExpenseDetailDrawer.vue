@@ -230,13 +230,15 @@ function describe(log) {
 
 <style scoped>
 .status-path { list-style: none; margin: 0 0 var(--s3); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: var(--s2); }
-.sp-step { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: var(--s2) var(--s3); border-top: 3px solid var(--rule-strong); font-size: var(--fs-sm); color: var(--ink); }
+.sp-step { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 6px 14px; border-radius: 16px; border: 1px solid var(--rule-strong); background: var(--paper); font-size: var(--fs-sm); color: var(--ink-2); }
 .sp-label { font-weight: 600; }
 .sp-note { font-size: var(--fs-xs); color: var(--muted); }
-.sp-done { border-top-color: var(--ok); }
-.sp-current { border-top-color: var(--maroon); background: var(--maroon-tint); color: var(--maroon); }
-.sp-warn { border-top-color: var(--warn); background: var(--warn-tint); color: var(--warn); }
-.sp-bad { border-top-color: var(--bad); background: var(--bad-tint); color: var(--bad); }
+.sp-done { background: var(--ok-tint); border-color: var(--ok-tint); color: var(--ok); }
+.sp-done .sp-note { color: inherit; }
+.sp-current { background: var(--maroon); border-color: var(--maroon); color: #fff; }
+.sp-current .sp-note { color: #F6E7E3; }
+.sp-warn { background: var(--warn-tint); border-color: var(--warn-tint); color: var(--warn); }
+.sp-bad { background: var(--bad-tint); border-color: var(--bad-tint); color: var(--bad); }
 .sp-warn .sp-note, .sp-bad .sp-note { color: inherit; }
 .sp-todo, .sp-off { color: var(--muted); }
 .sp-off { opacity: 0.7; }

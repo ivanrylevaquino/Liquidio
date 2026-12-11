@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useAuthStore, ROLE_LABELS } from '../stores/auth'
+import AppIcon from './AppIcon.vue'
 
 defineProps({
   open: { type: Boolean, default: false },
@@ -27,32 +28,32 @@ const canReview = computed(() => authStore.hasRole('APPROVER', 'ADMIN'))
 
     <nav aria-label="Main" class="sidebar-nav">
       <div class="nav-group">
-        <router-link to="/home" class="nav-item">Home</router-link>
+        <router-link to="/home" class="nav-item"><AppIcon name="home" />Home</router-link>
       </div>
       <div class="nav-group">
-        <h3 class="nav-heading">1 Set up</h3>
-        <router-link to="/projects" class="nav-item">{{ authStore.hasRole('ADMIN') ? 'Projects & users' : 'Projects' }}</router-link>
-        <router-link to="/budgets" class="nav-item">Budgets</router-link>
-        <router-link to="/rules" class="nav-item">Rules</router-link>
+        <h3 class="nav-heading">Set up</h3>
+        <router-link to="/projects" class="nav-item"><AppIcon name="folder" />{{ authStore.hasRole('ADMIN') ? 'Projects & users' : 'Projects' }}</router-link>
+        <router-link to="/budgets" class="nav-item"><AppIcon name="wallet" />Budgets</router-link>
+        <router-link to="/rules" class="nav-item"><AppIcon name="list-check" />Rules</router-link>
       </div>
       <div class="nav-group">
-        <h3 class="nav-heading">2 Record</h3>
-        <router-link to="/expenses" class="nav-item">Expenses</router-link>
+        <h3 class="nav-heading">Record</h3>
+        <router-link to="/expenses" class="nav-item"><AppIcon name="receipt" />Expenses</router-link>
       </div>
       <div v-if="canReview" class="nav-group">
-        <h3 class="nav-heading">3 Review</h3>
-        <router-link to="/approvals" class="nav-item">Review queue</router-link>
+        <h3 class="nav-heading">Review</h3>
+        <router-link to="/approvals" class="nav-item"><AppIcon name="clipboard-check" />Review queue</router-link>
       </div>
       <div class="nav-group">
-        <h3 class="nav-heading">4 Liquidate</h3>
-        <router-link to="/reports" class="nav-item">Reports</router-link>
+        <h3 class="nav-heading">Liquidate</h3>
+        <router-link to="/reports" class="nav-item"><AppIcon name="file-text" />Reports</router-link>
       </div>
       <div class="nav-group">
         <h3 class="nav-heading">Keep watch</h3>
-        <router-link to="/dashboard" class="nav-item">Dashboard</router-link>
+        <router-link to="/dashboard" class="nav-item"><AppIcon name="chart-pie" />Dashboard</router-link>
         <template v-if="canReview">
-          <router-link to="/activity-log" class="nav-item">Activity log</router-link>
-          <router-link to="/evaluation" class="nav-item">Evaluation</router-link>
+          <router-link to="/activity-log" class="nav-item"><AppIcon name="history" />Activity log</router-link>
+          <router-link to="/evaluation" class="nav-item"><AppIcon name="target" />Evaluation</router-link>
         </template>
       </div>
     </nav>
@@ -60,7 +61,7 @@ const canReview = computed(() => authStore.hasRole('APPROVER', 'ADMIN'))
     <div class="sidebar-footer" v-if="currentUser">
       <div class="user-name">{{ currentUser.full_name }}</div>
       <div class="user-role">{{ ROLE_LABELS[currentUser.role] }}</div>
-      <button type="button" class="signout" @click="$emit('logout')">Sign out</button>
+      <button type="button" class="signout" @click="$emit('logout')"><AppIcon name="logout" :size="16" />Sign out</button>
     </div>
   </aside>
 </template>
@@ -69,8 +70,8 @@ const canReview = computed(() => authStore.hasRole('APPROVER', 'ADMIN'))
 .sidebar {
   display: flex;
   flex-direction: column;
-  background: var(--paper-warm);
-  border-right: 1px solid var(--rule);
+  background: #6E0F14;
+  color: #F6E7E3;
   width: var(--sidebar-w);
   flex-shrink: 0;
   position: sticky;
@@ -82,7 +83,6 @@ const canReview = computed(() => authStore.hasRole('APPROVER', 'ADMIN'))
   width: 0;
   visibility: hidden;
   overflow: hidden;
-  border-right: none;
 }
 .sidebar.mobile {
   position: fixed;
@@ -103,37 +103,43 @@ const canReview = computed(() => authStore.hasRole('APPROVER', 'ADMIN'))
   z-index: 34;
 }
 .sidebar-brand { padding: var(--s5) var(--s4) var(--s3); display: flex; flex-direction: column; }
-.brand-link { color: var(--ink); text-decoration: none; font-size: var(--fs-lg); font-weight: 600; line-height: 1.2; }
-.brand-sub { color: var(--muted); font-size: var(--fs-xs); }
+.brand-link { color: #fff; text-decoration: none; font-size: 18px; font-weight: 600; line-height: 1.2; }
+.brand-sub { color: #D9B8B3; font-size: var(--fs-xs); }
 .sidebar-nav { flex: 1; padding: var(--s2) 0; }
 .nav-group { padding: var(--s2) 0; }
-.nav-heading { margin: 0; padding: var(--s1) var(--s4); font-size: var(--fs-xs); font-weight: 500; color: var(--muted); }
+.nav-heading { margin: 0; padding: var(--s1) var(--s4); font-size: var(--fs-xs); font-weight: 500; color: #D9B8B3; }
 .nav-item {
-  display: block;
-  padding: var(--s2) var(--s4);
-  color: var(--ink-2);
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: 9px var(--s4);
+  color: #F6E7E3;
   text-decoration: none;
   font-size: var(--fs-sm);
 }
-.nav-item:hover { background: var(--rule); color: var(--ink); }
+.nav-item:hover { background: #82222A; color: #fff; }
 .nav-item.router-link-active {
-  color: var(--maroon);
+  color: #fff;
   font-weight: 600;
-  background: var(--maroon-tint);
-  box-shadow: inset 2px 0 0 var(--maroon);
+  background: #8C2A2F;
+  box-shadow: inset 3px 0 0 #D4A017;
 }
-.sidebar-footer { padding: var(--s4); border-top: 1px solid var(--rule); }
-.user-name { font-size: var(--fs-sm); font-weight: 600; color: var(--ink); word-break: break-word; }
-.user-role { font-size: var(--fs-xs); color: var(--muted); }
+.sidebar :focus-visible { box-shadow: inset 0 0 0 2px #D4A017; }
+.sidebar-footer { padding: var(--s4); background: #5A0B10; }
+.user-name { font-size: var(--fs-sm); font-weight: 600; color: #fff; word-break: break-word; }
+.user-role { font-size: var(--fs-xs); color: #D9B8B3; }
 .signout {
   margin-top: var(--s2);
   padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
   background: none;
   border: none;
-  color: var(--maroon);
+  color: #F6E7E3;
   font: inherit;
   font-size: var(--fs-sm);
-  text-decoration: underline;
   cursor: pointer;
 }
+.signout:hover { color: #fff; text-decoration: underline; }
 </style>

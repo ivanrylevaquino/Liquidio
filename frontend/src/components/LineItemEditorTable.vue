@@ -183,7 +183,9 @@ function formatPHP(amount) {
 <style scoped>
 .table-card {
   background: var(--paper);
-  border-top: 1px solid var(--rule);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 .table-header {

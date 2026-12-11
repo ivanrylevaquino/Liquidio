@@ -203,7 +203,9 @@ onMounted(() => {
 .empty-prompt {
   padding: var(--s6);
   text-align: center;
-  border-top: 1px solid var(--rule);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
   color: var(--muted);
 }
 .empty-prompt a {

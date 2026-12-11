@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth'
 import AppSidebar from './components/AppSidebar.vue'
 import BackToTop from './components/BackToTop.vue'
+import AppIcon from './components/AppIcon.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -80,9 +81,7 @@ function handleLogout() {
           :aria-label="sidebarOpen ? 'Hide menu' : 'Show menu'"
           @click="toggleSidebar"
         >
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <path d="M3 5h14M3 10h14M3 15h14" />
-          </svg>
+          <AppIcon name="menu" :size="20" />
         </button>
       </header>
       <main class="main-content">
@@ -96,7 +95,7 @@ function handleLogout() {
 <style scoped>
 .layout { display: flex; min-height: 100vh; }
 .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.topbar { height: 48px; display: flex; align-items: center; padding: 0 var(--s3); flex-shrink: 0; }
+.topbar { height: 52px; display: flex; align-items: center; padding: 0 var(--s3); flex-shrink: 0; background: var(--paper); border-bottom: 1px solid var(--rule); }
 .menu-btn {
   width: 36px;
   height: 36px;

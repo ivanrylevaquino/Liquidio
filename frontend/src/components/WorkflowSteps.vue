@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import AppIcon from './AppIcon.vue'
 
 const props = defineProps({
   current: { type: Number, required: true }
@@ -27,23 +28,33 @@ const steps = computed(() => STEPS.map(s => {
 <template>
   <nav aria-label="Workflow" class="wf-steps">
     <template v-for="(s, i) in steps" :key="s.n">
-      <span v-if="i" class="wf-sep" aria-hidden="true">&rarr;</span>
+      <AppIcon v-if="i" class="wf-sep" name="chevron-right" :size="14" />
       <component
         :is="s.linked ? 'router-link' : 'span'"
         :to="s.linked ? s.to : undefined"
         class="wf-step"
         :class="s.state"
         :aria-current="s.state === 'current' ? 'step' : undefined"
-      >{{ s.n }} {{ s.label }}</component>
+      >
+        <AppIcon v-if="s.state === 'done'" name="check" :size="14" />
+        <span v-else class="wf-n">{{ s.n }}</span>
+        {{ s.label }}
+      </component>
     </template>
   </nav>
 </template>
 
 <style scoped>
-.wf-steps { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); font-size: var(--fs-sm); }
-.wf-step { padding: var(--s1) var(--s3); border-radius: 4px; color: var(--ink); text-decoration: none; }
-a.wf-step:hover { background: var(--rule); }
-.wf-step.done { color: var(--muted); }
-.wf-step.current { color: var(--maroon); background: var(--maroon-tint); font-weight: 600; }
-.wf-sep { color: var(--muted); }
+.wf-steps { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); font-size: var(--fs-sm); }
+.wf-step {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 999px;
+  border: 1px solid var(--rule-strong); background: var(--paper); color: var(--ink-2); text-decoration: none;
+}
+a.wf-step:hover { background: var(--maroon-tint); }
+.wf-n { font-variant-numeric: tabular-nums; color: var(--muted); }
+.wf-step.done { background: var(--ok-tint); border-color: var(--ok-tint); color: var(--ok); }
+a.wf-step.done:hover { background: var(--ok-tint); filter: brightness(0.96); }
+.wf-step.current { background: var(--maroon); border-color: var(--maroon); color: #fff; font-weight: 600; }
+.wf-step.current .wf-n { color: #fff; }
+.wf-sep { color: var(--rule-strong); }
 </style>

@@ -108,14 +108,17 @@ const totalProjectBudget = computed(() => {
   gap: var(--s4);
 }
 .kpi-card {
-  border-top: 1px solid var(--rule);
-  padding: var(--s4) 0;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--s4);
   display: flex;
   flex-direction: column;
   gap: var(--s2);
 }
 .kpi-card.card-overrun {
-  border-top-color: var(--warn);
+  border-color: var(--gold);
 }
 .kpi-header {
   display: flex;
@@ -129,8 +132,8 @@ const totalProjectBudget = computed(() => {
   border-radius: var(--radius);
 }
 .tag-dost {
-  background: #E8EDF3;
-  color: #2F5D8A;
+  background: var(--slate-tint);
+  color: var(--slate);
 }
 .tag-citu {
   background: var(--maroon-tint);

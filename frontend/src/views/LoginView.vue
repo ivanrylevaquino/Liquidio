@@ -29,11 +29,19 @@ async function handleLogin() {
 
 <template>
   <div class="login-wrapper">
-    <div class="login-card">
-      <div class="login-header">
+    <aside class="login-brand">
+      <div class="brand-inner">
         <div class="badge-logo">DOST &times; CIT-U</div>
         <h1 class="system-title">Liquidio</h1>
-        <p class="system-tagline">Expense Classification &amp; Liquidation Reporting</p>
+        <p class="system-tagline">Expense classification and liquidation for DOST projects at CIT-U</p>
+      </div>
+    </aside>
+
+    <div class="login-panel">
+    <div class="login-card">
+      <div class="login-header">
+        <h2 class="signin-title">Sign in</h2>
+        <p class="signin-sub">Use your Liquidio account.</p>
       </div>
 
       <div v-if="errorMessage" class="error-banner">
@@ -79,6 +87,7 @@ async function handleLogin() {
         <router-link to="/terms">Terms of service</router-link>
       </p>
     </div>
+    </div>
   </div>
 </template>
 
@@ -93,44 +102,67 @@ async function handleLogin() {
   color: var(--muted);
 }
 .login-wrapper {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  background: var(--canvas);
+  overflow-y: auto;
+}
+.login-brand {
+  background: #6E0F14;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  padding: 3rem;
+}
+.brand-inner { max-width: 420px; margin: 0 auto; }
+.badge-logo {
+  display: inline-block;
+  background: #5A0B10;
+  color: #F6E7E3;
+  font-weight: 600;
+  font-size: 0.8rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  margin-bottom: 1rem;
+}
+.system-title {
+  color: #fff;
+  font-size: 2.5rem;
+  font-weight: 600;
+  margin: 0;
+}
+.system-tagline {
+  color: #F6E7E3;
+  font-size: 1.05rem;
+  margin-top: 0.75rem;
+}
+.login-panel {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: calc(100vh - 112px); /* main-content adds 24px top + 88px bottom */
-  padding: 1rem;
+  padding: 2rem 1rem;
 }
 .login-card {
   width: 100%;
   max-width: 420px;
   background: var(--paper);
   border: 1px solid var(--rule);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
   padding: 2.25rem 2rem;
 }
-.login-header {
-  text-align: center;
-  margin-bottom: 1.75rem;
-}
-.badge-logo {
-  display: inline-block;
-  background: var(--paper-warm);
-  color: var(--maroon);
-  font-weight: 600;
-  font-size: 0.8rem;
-  padding: 0.25rem 0.65rem;
-  border-radius: var(--radius);
-  margin-bottom: 0.5rem;
-}
-.system-title {
-  color: var(--maroon);
-  font-size: 2rem;
-  font-weight: 600;
-  margin: 0;
-}
-.system-tagline {
-  color: var(--muted);
-  font-size: 0.875rem;
-  margin-top: 0.25rem;
+.login-header { margin-bottom: 1.5rem; }
+.signin-title { margin: 0; font-size: 1.5rem; font-weight: 600; color: var(--ink); }
+.signin-sub { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.875rem; }
+@media (max-width: 767px) {
+  .login-wrapper { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .login-brand { padding: 1.5rem; }
+  .system-title { font-size: 1.75rem; }
+  .system-tagline { font-size: 0.95rem; margin-top: 0.4rem; }
+  .badge-logo { margin-bottom: 0.5rem; }
 }
 .error-banner {
   display: flex;
@@ -164,6 +196,7 @@ async function handleLogin() {
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
   font-size: 0.95rem;
+  background: var(--paper);
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
