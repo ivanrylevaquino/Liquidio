@@ -139,7 +139,7 @@ onMounted(fetchProjects)
           <option v-for="proj in projects" :key="proj.id" :value="proj.id">{{ proj.project_code }} — {{ proj.title }}</option>
         </select>
         <template v-if="canEncode">
-          <button type="button" class="btn btn-primary" @click="goScan" :disabled="!selectedProjectId || lineItems.length === 0">📷 Scan / Upload Receipt</button>
+          <button type="button" class="btn btn-primary" @click="goScan" :disabled="!selectedProjectId || lineItems.length === 0">Scan receipt</button>
           <button type="button" class="btn" @click="openManual" :disabled="!selectedProjectId || lineItems.length === 0">+ Manual Entry</button>
         </template>
       </div>

@@ -93,8 +93,8 @@ function lineStatus(pct, used, allotted) {
   <div class="page">
     <div class="page-head">
       <div>
-        <h2>Budget Tracking Dashboard</h2>
-        <p class="subtitle">Approved vs. used vs. remaining per line item. "Used" includes pending, approved and liquidated expenses.</p>
+        <h2>Dashboard</h2>
+        <p class="subtitle">Approved, used and remaining per line item. Used includes pending, approved and liquidated.</p>
       </div>
       <select v-model="projectId" class="select select-inline" aria-label="Project">
         <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.project_code }} — {{ p.title }}</option>
@@ -105,7 +105,7 @@ function lineStatus(pct, used, allotted) {
     <div v-if="!projects.length && !loading" class="alert alert-info">No projects yet.</div>
 
     <template v-if="summary">
-      <div v-for="(w, i) in summary.warnings" :key="i" class="alert alert-error"><span aria-hidden="true">✖</span> {{ w }}</div>
+      <div v-for="(w, i) in summary.warnings" :key="i" class="alert alert-error">{{ w }}</div>
 
       <div class="card-grid" :style="{ opacity: loading ? 0.6 : 1 }">
         <div class="card tile">
@@ -163,7 +163,7 @@ function lineStatus(pct, used, allotted) {
                 <th class="num">Used</th>
                 <th class="num">Pending review</th>
                 <th class="num">Balance</th>
-                <th style="width: 38%">Utilized</th>
+                <th class="col-util">Utilized</th>
               </tr>
             </thead>
             <tbody>
@@ -183,7 +183,7 @@ function lineStatus(pct, used, allotted) {
 
       <div class="card" v-if="burnUp && burnUp.labels.length">
         <h3>Spending vs. even pace</h3>
-        <p class="small muted" style="margin-bottom: 0.5rem">
+        <p class="small muted mb-sm">
           Cumulative spending (DOST + CIT-U) against a steady pace that uses the full approved budget
           of ₱{{ formatPhp(burnUp.budget) }} by {{ summary.end_date }}. Above the grey line means spending faster than the timeline.
         </p>
@@ -221,4 +221,6 @@ function lineStatus(pct, used, allotted) {
 .time-track { background: #ececec; }
 .burn-fig { font-size: 0.85rem; text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) { .burn-row { grid-template-columns: 1fr 60px; } .burn-name { grid-column: 1 / -1; } }
+.col-util { width: 38%; }
+.mb-sm { margin-bottom: 0.5rem; }
 </style>

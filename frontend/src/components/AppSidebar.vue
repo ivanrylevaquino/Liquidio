@@ -29,7 +29,7 @@ const canReview = computed(() => authStore.hasRole('APPROVER', 'ADMIN'))
       <div class="nav-group">
         <h3 class="nav-heading">Work</h3>
         <router-link to="/expenses" class="nav-item">Expenses</router-link>
-        <router-link v-if="canReview" to="/approvals" class="nav-item">Review Queue</router-link>
+        <router-link v-if="canReview" to="/approvals" class="nav-item">Review queue</router-link>
         <router-link to="/reports" class="nav-item">Reports</router-link>
       </div>
       <div class="nav-group">
@@ -44,7 +44,7 @@ const canReview = computed(() => authStore.hasRole('APPROVER', 'ADMIN'))
       </div>
       <div v-if="canReview" class="nav-group">
         <h3 class="nav-heading">Oversight</h3>
-        <router-link to="/activity-log" class="nav-item">Activity Log</router-link>
+        <router-link to="/activity-log" class="nav-item">Activity log</router-link>
         <router-link to="/evaluation" class="nav-item">Evaluation</router-link>
       </div>
     </nav>

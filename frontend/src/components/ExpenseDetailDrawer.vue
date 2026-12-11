@@ -112,11 +112,11 @@ function describe(log) {
               height="440px"
             />
             <div v-else class="empty">No receipt image attached.</div>
-            <div v-if="receipt" style="margin-top: 0.4rem"><DriveLinkBadge :url="receipt.gdrive_view_url" :status="receipt.storage_status" /></div>
+            <div v-if="receipt" class="mt-sm"><DriveLinkBadge :url="receipt.gdrive_view_url" :status="receipt.storage_status" /></div>
           </div>
 
           <div class="card">
-            <div class="toolbar" style="margin-bottom: 0.6rem">
+            <div class="toolbar mb-md">
               <span class="badge" :class="`status-${expense.status}`">{{ STATUS_LABELS[expense.status] }}</span>
               <span class="badge" :class="expense.is_valid_receipt ? 'badge-ok' : 'badge-flag'">{{ expense.is_valid_receipt ? 'Compliant' : 'Flagged' }}</span>
               <span v-if="expense.invalid_override_reason" class="badge badge-warn">Override approved</span>
@@ -155,17 +155,17 @@ function describe(log) {
               </tr>
             </tbody>
           </table>
-          <p v-if="expense.suggested_funding_source" class="small muted" style="margin-top: 0.4rem">
+          <p v-if="expense.suggested_funding_source" class="small muted mt-sm">
             Rule engine suggested: {{ FUNDING_LABELS[expense.suggested_funding_source] }}
           </p>
         </div>
 
         <div class="card" v-if="expense.validation">
           <ReceiptComplianceCard :checks="expense.validation.checks || {}" title="Compliance checks at encoding" />
-          <div v-if="expense.validation.errors.length" class="alert alert-error" style="margin-top: 0.5rem">
+          <div v-if="expense.validation.errors.length" class="alert alert-error mt-sm">
             <ul><li v-for="(e, i) in expense.validation.errors" :key="i">{{ e }}</li></ul>
           </div>
-          <div v-if="expense.validation.warnings.length" class="alert alert-warn" style="margin-top: 0.5rem">
+          <div v-if="expense.validation.warnings.length" class="alert alert-warn mt-sm">
             <ul><li v-for="(w, i) in expense.validation.warnings" :key="i">{{ w }}</li></ul>
           </div>
         </div>
@@ -176,11 +176,11 @@ function describe(log) {
             <label for="rv-comment">Comment {{ '(required to return or reject)' }}</label>
             <textarea id="rv-comment" class="textarea" rows="2" v-model="comment" :disabled="busy"></textarea>
           </div>
-          <div v-if="!expense.is_valid_receipt" class="form-group" style="margin-top: 0.5rem">
+          <div v-if="!expense.is_valid_receipt" class="form-group mt-sm">
             <label for="rv-override">Override justification (required to approve a flagged receipt, min. 10 characters)</label>
             <textarea id="rv-override" class="textarea" rows="2" v-model="overrideReason" :disabled="busy"></textarea>
           </div>
-          <div class="toolbar" style="margin-top: 0.7rem">
+          <div class="toolbar mt-md">
             <button type="button" class="btn btn-success" :disabled="busy || (!expense.is_valid_receipt && overrideReason.trim().length < 10)" @click="act('approve')">Approve</button>
             <button type="button" class="btn btn-warning" :disabled="busy" @click="act('return')">Return for revision</button>
             <button type="button" class="btn btn-danger" :disabled="busy" @click="act('reject')">Reject</button>
@@ -215,4 +215,7 @@ function describe(log) {
 .history { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.85rem; }
 .history li { display: grid; grid-template-columns: 150px 1fr auto; gap: 0.6rem; }
 @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } .history li { grid-template-columns: 1fr; } }
+.mt-sm { margin-top: 0.5rem; }
+.mt-md { margin-top: 0.7rem; }
+.mb-md { margin-bottom: 0.6rem; }
 </style>

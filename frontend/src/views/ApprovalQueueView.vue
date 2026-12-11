@@ -75,7 +75,7 @@ function fundingText(exp) {
   <div class="page">
     <div class="page-head">
       <div>
-        <h2>Review Queue</h2>
+        <h2>Review queue</h2>
         <p class="subtitle">Open an expense to see its receipt, compliance checks and splits, then approve, return or reject it.</p>
       </div>
       <div class="toolbar">
@@ -97,7 +97,7 @@ function fundingText(exp) {
     <div v-if="notice" class="alert alert-ok">{{ notice }}</div>
 
     <div class="card">
-      <div v-if="status === 'PENDING_REVIEW' && selectable.length" class="toolbar" style="margin-bottom: 0.6rem">
+      <div v-if="status === 'PENDING_REVIEW' && selectable.length" class="toolbar mb-md">
         <button type="button" class="btn btn-success" :disabled="!selected.length" @click="batchApprove">Approve selected ({{ selected.length }})</button>
         <span class="small muted">Only compliant expenses encoded by someone else can be batch-approved; flagged ones need an individual override.</span>
       </div>
@@ -128,12 +128,12 @@ function fundingText(exp) {
               <td>{{ e.expense_date }}</td>
               <td>{{ e.vendor_name || '(blank)' }}</td>
               <td>{{ e.or_number || '—' }}</td>
-              <td class="small">{{ fundingText(e) }}<span v-if="e.splits.some(s => s.is_overridden)" class="badge badge-warn" style="margin-left: 0.3rem">Override</span></td>
+              <td class="small">{{ fundingText(e) }}<span v-if="e.splits.some(s => s.is_overridden)" class="badge badge-warn ml-sm">Override</span></td>
               <td class="num">{{ formatPhp(e.total_amount) }}</td>
               <td>
                 <span class="badge" :class="e.is_valid_receipt ? 'badge-ok' : 'badge-flag'">{{ e.is_valid_receipt ? 'Compliant' : 'Flagged' }}</span>
               </td>
-              <td>{{ e.receipts.length ? '📎' : '—' }}</td>
+              <td class="num">{{ e.receipts.length || '—' }}</td>
               <td class="small">{{ e.encoded_by_name }}</td>
             </tr>
           </tbody>
@@ -144,3 +144,8 @@ function fundingText(exp) {
     <ExpenseDetailDrawer v-if="detailId" :expense-id="detailId" review @close="detailId = null" @changed="load" />
   </div>
 </template>
+
+<style scoped>
+.mb-md { margin-bottom: 0.6rem; }
+.ml-sm { margin-left: 0.3rem; }
+</style>

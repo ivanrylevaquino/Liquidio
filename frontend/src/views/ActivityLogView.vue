@@ -60,8 +60,8 @@ function summary(details) {
   <div class="page">
     <div class="page-head">
       <div>
-        <h2>Activity Log</h2>
-        <p class="subtitle">Append-only record of every login, encoding, edit, split, override, approval and report. Entries cannot be changed or deleted.</p>
+        <h2>Activity log</h2>
+        <p class="subtitle">Every login, entry, edit, approval and report. Entries cannot be changed.</p>
       </div>
     </div>
 
@@ -105,7 +105,7 @@ function summary(details) {
 
     <div v-if="error" class="alert alert-error">{{ error }}</div>
     <div class="card">
-      <div class="small muted" style="margin-bottom: 0.5rem">{{ total }} entries</div>
+      <div class="small muted mb-sm">{{ total }} entries</div>
       <div class="table-wrap" :style="{ opacity: loading ? 0.6 : 1 }">
         <table class="data-table">
           <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Record</th><th>Details</th><th>IP</th></tr></thead>
@@ -126,7 +126,7 @@ function summary(details) {
           </tbody>
         </table>
       </div>
-      <div class="toolbar" style="margin-top: 0.7rem; justify-content: flex-end">
+      <div class="toolbar toolbar-end">
         <button type="button" class="btn btn-sm" :disabled="page === 0" @click="page--">Previous</button>
         <span class="small">Page {{ page + 1 }} of {{ Math.max(1, Math.ceil(total / pageSize)) }}</span>
         <button type="button" class="btn btn-sm" :disabled="(page + 1) * pageSize >= total" @click="page++">Next</button>
@@ -137,4 +137,6 @@ function summary(details) {
 
 <style scoped>
 .json { white-space: pre-wrap; font-size: 0.75rem; background: #f8fafc; padding: 0.6rem; border-radius: 6px; max-height: 320px; overflow: auto; }
+.mb-sm { margin-bottom: 0.5rem; }
+.toolbar-end { margin-top: 0.7rem; justify-content: flex-end; }
 </style>

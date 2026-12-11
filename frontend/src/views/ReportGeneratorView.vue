@@ -111,8 +111,8 @@ async function download(report, format) {
   <div class="page">
     <div class="page-head">
       <div>
-        <h2>Liquidation Reports (DOST Form 3-A)</h2>
-        <p class="subtitle">Tick approved expenses for the period and compile the report. CIT-U counterpart items go to a separate annex; personal portions are left out.</p>
+        <h2>Liquidation reports</h2>
+        <p class="subtitle">Select approved expenses for a period and compile DOST Form 3-A.</p>
       </div>
       <select v-model="projectId" class="select select-inline" aria-label="Project">
         <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.project_code }} — {{ p.title }}</option>
@@ -175,7 +175,7 @@ async function download(report, format) {
         </table>
       </div>
 
-      <div v-if="problems.length" class="alert alert-error" style="margin-top: 0.7rem">
+      <div v-if="problems.length" class="alert alert-error mt-md">
         Deselect these items or get an approver override first:
         <ul><li v-for="p in problems" :key="p.expense_id">#{{ p.expense_id }} {{ p.vendor_name }} — {{ p.problems.join('; ') }}</li></ul>
       </div>
@@ -215,4 +215,5 @@ async function download(report, format) {
 
 <style scoped>
 .summary-bar { display: flex; gap: 1.2rem; align-items: center; justify-content: flex-end; flex-wrap: wrap; margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--border); font-size: 0.9rem; }
+.mt-md { margin-top: 0.7rem; }
 </style>

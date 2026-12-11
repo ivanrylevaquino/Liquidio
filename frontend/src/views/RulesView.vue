@@ -56,13 +56,13 @@ async function toggle(rule) {
   <div class="page">
     <div class="page-head">
       <div>
-        <h2>Funding Classification Rules</h2>
-        <p class="subtitle">A keyword found in the vendor, description or line-item category suggests DOST Reimbursable or CIT-U Counterpart. Lower priority numbers are checked first. Staff must justify going against a rule.</p>
+        <h2>Funding rules</h2>
+        <p class="subtitle">Keywords that suggest DOST or CIT-U funding. Lower numbers are checked first.</p>
       </div>
     </div>
     <div v-if="error" class="alert alert-error">{{ error }}</div>
     <div v-if="notice" class="alert alert-ok">{{ notice }}</div>
-    <div class="alert alert-info">The starter rules come from the examples in the SRS (UC-3.1). Review them against the office's actual DOST/CIT-U policy.</div>
+    <div class="alert alert-info">The starter rules come from the examples in the SRS. Review them against the office's actual DOST/CIT-U policy.</div>
 
     <div v-if="authStore.hasRole('ADMIN')" class="card">
       <h3>{{ editingId ? `Edit rule #${editingId}` : 'Add a rule' }}</h3>
@@ -78,7 +78,7 @@ async function toggle(rule) {
         <div class="form-group"><label for="r-pr">Priority</label><input id="r-pr" class="input" type="number" min="0" max="10000" v-model="form.priority" /></div>
         <div class="form-group full"><label for="r-desc">Reason shown to staff</label><input id="r-desc" class="input" v-model="form.description" maxlength="255" placeholder="Why this kind of expense is charged here" /></div>
         <div class="form-group"><label><input type="checkbox" v-model="form.is_active" /> Active</label></div>
-        <div class="toolbar full" style="justify-content: flex-end">
+        <div class="toolbar full toolbar-end">
           <button v-if="editingId" type="button" class="btn" @click="cancel">Cancel</button>
           <button type="submit" class="btn btn-primary">Save rule</button>
         </div>
@@ -106,3 +106,7 @@ async function toggle(rule) {
     </div>
   </div>
 </template>
+
+<style scoped>
+.toolbar-end { justify-content: flex-end; }
+</style>
