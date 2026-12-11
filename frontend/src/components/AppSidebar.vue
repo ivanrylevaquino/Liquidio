@@ -27,25 +27,33 @@ const canReview = computed(() => authStore.hasRole('APPROVER', 'ADMIN'))
 
     <nav aria-label="Main" class="sidebar-nav">
       <div class="nav-group">
-        <h3 class="nav-heading">Work</h3>
+        <router-link to="/home" class="nav-item">Home</router-link>
+      </div>
+      <div class="nav-group">
+        <h3 class="nav-heading">1 Set up</h3>
+        <router-link to="/projects" class="nav-item">{{ authStore.hasRole('ADMIN') ? 'Projects & users' : 'Projects' }}</router-link>
+        <router-link to="/budgets" class="nav-item">Budgets</router-link>
+        <router-link to="/rules" class="nav-item">Rules</router-link>
+      </div>
+      <div class="nav-group">
+        <h3 class="nav-heading">2 Record</h3>
         <router-link to="/expenses" class="nav-item">Expenses</router-link>
-        <router-link v-if="canReview" to="/approvals" class="nav-item">Review queue</router-link>
+      </div>
+      <div v-if="canReview" class="nav-group">
+        <h3 class="nav-heading">3 Review</h3>
+        <router-link to="/approvals" class="nav-item">Review queue</router-link>
+      </div>
+      <div class="nav-group">
+        <h3 class="nav-heading">4 Liquidate</h3>
         <router-link to="/reports" class="nav-item">Reports</router-link>
       </div>
       <div class="nav-group">
-        <h3 class="nav-heading">Money</h3>
+        <h3 class="nav-heading">Keep watch</h3>
         <router-link to="/dashboard" class="nav-item">Dashboard</router-link>
-        <router-link to="/budgets" class="nav-item">Budgets</router-link>
-      </div>
-      <div class="nav-group">
-        <h3 class="nav-heading">Setup</h3>
-        <router-link to="/projects" class="nav-item">{{ authStore.hasRole('ADMIN') ? 'Projects & users' : 'Projects' }}</router-link>
-        <router-link to="/rules" class="nav-item">Rules</router-link>
-      </div>
-      <div v-if="canReview" class="nav-group">
-        <h3 class="nav-heading">Oversight</h3>
-        <router-link to="/activity-log" class="nav-item">Activity log</router-link>
-        <router-link to="/evaluation" class="nav-item">Evaluation</router-link>
+        <template v-if="canReview">
+          <router-link to="/activity-log" class="nav-item">Activity log</router-link>
+          <router-link to="/evaluation" class="nav-item">Evaluation</router-link>
+        </template>
       </div>
     </nav>
 
