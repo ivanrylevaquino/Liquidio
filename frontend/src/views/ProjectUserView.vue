@@ -175,11 +175,11 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="page-container">
-    <div class="page-header">
+  <div class="page">
+    <div class="page-head head-row">
       <div>
-        <h1 class="page-title">Management Console</h1>
-        <p class="page-subtitle">{{ isAdmin ? 'Configure research projects and institutional user accounts' : 'Research projects you can encode and report on' }}</p>
+        <h2>{{ isAdmin ? 'Projects & users' : 'Projects' }}</h2>
+        <p class="subtitle">{{ isAdmin ? 'Configure research projects and institutional user accounts' : 'Research projects you can encode and report on' }}</p>
       </div>
 
       <div class="tab-controls">
@@ -202,25 +202,25 @@ onMounted(async () => {
     </div>
 
     <!-- Alert Banners -->
-    <div v-if="errorMessage" class="alert-banner alert-error">
-      <span>&#9888; {{ errorMessage }}</span>
+    <div v-if="errorMessage" class="alert alert-error">
+      <span>{{ errorMessage }}</span>
     </div>
-    <div v-if="successMessage" class="alert-banner alert-success">
-      <span>&#10004; {{ successMessage }}</span>
+    <div v-if="successMessage" class="alert alert-ok">
+      <span>{{ successMessage }}</span>
     </div>
 
     <!-- PROJECTS TAB -->
     <div v-if="activeTab === 'projects'" class="tab-content">
       <div class="section-actions">
-        <h2>Research Projects</h2>
-        <button v-if="isAdmin" @click="showProjectModal = !showProjectModal" class="btn-primary">
-          {{ showProjectModal ? 'Cancel' : '+ New Project' }}
+        <h3 class="section-title">Projects</h3>
+        <button v-if="isAdmin" @click="showProjectModal = !showProjectModal" class="btn btn-primary">
+          {{ showProjectModal ? 'Cancel' : 'New project' }}
         </button>
       </div>
 
       <!-- New Project Form Card -->
       <div v-if="showProjectModal && isAdmin" class="form-card">
-        <h3>Create New Project Profile</h3>
+        <h3>New project</h3>
         <form @submit.prevent="handleCreateProject" class="grid-form">
           <div class="form-group">
             <label>Project Code *</label>
@@ -251,7 +251,7 @@ onMounted(async () => {
             <input type="number" step="0.01" min="0" v-model="projectForm.total_citu_budget" required />
           </div>
           <div class="full-width form-actions">
-            <button type="submit" class="btn-primary">Save Project</button>
+            <button type="submit" class="btn btn-primary">Save Project</button>
           </div>
         </form>
       </div>
@@ -293,15 +293,15 @@ onMounted(async () => {
     <!-- USERS TAB -->
     <div v-if="activeTab === 'users' && isAdmin" class="tab-content">
       <div class="section-actions">
-        <h2>Institutional Accounts</h2>
-        <button @click="showUserModal = !showUserModal" class="btn-primary">
-          {{ showUserModal ? 'Cancel' : '+ New User' }}
+        <h3 class="section-title">Users</h3>
+        <button @click="showUserModal = !showUserModal" class="btn btn-primary">
+          {{ showUserModal ? 'Cancel' : 'New user' }}
         </button>
       </div>
 
       <!-- New User Form Card -->
       <div v-if="showUserModal" class="form-card">
-        <h3>Create New User Account</h3>
+        <h3>New user account</h3>
         <p class="form-hint">Encoders record expenses, Approvers (Project Head) review them and edit budgets, Administrators manage projects, users and rules. Minimum password length is 8 characters.</p>
         <form @submit.prevent="handleCreateUser" class="grid-form">
           <div class="form-group">
@@ -327,7 +327,7 @@ onMounted(async () => {
             </select>
           </div>
           <div class="full-width form-actions">
-            <button type="submit" class="btn-primary">Create User Account</button>
+            <button type="submit" class="btn btn-primary">Create User Account</button>
           </div>
         </form>
       </div>
@@ -386,217 +386,137 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.page-container {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-.page-header {
+.head-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 1rem;
-  border-bottom: 2px solid #e2e8f0;
-  padding-bottom: 1rem;
-}
-.page-title {
-  color: #800000;
-  font-size: 1.75rem;
-  font-weight: 800;
-}
-.page-subtitle {
-  color: #64748b;
-  font-size: 0.9rem;
+  gap: var(--s4);
 }
 .tab-controls {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--s2);
 }
 .tab-btn {
-  padding: 0.5rem 1rem;
-  font-size: 0.95rem;
-  font-weight: 600;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #475569;
-  border-radius: 6px;
+  padding: 0.4rem 0.8rem;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
   cursor: pointer;
-  transition: all 0.15s;
+}
+.tab-btn:hover {
+  color: var(--maroon);
 }
 .tab-btn.active {
-  background: #800000;
-  color: #ffffff;
-  border-color: #800000;
+  color: var(--maroon);
+  border-bottom-color: var(--maroon);
+  font-weight: 600;
 }
 .section-actions {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1rem;
+  margin-bottom: var(--s4);
 }
-.section-actions h2 {
-  font-size: 1.25rem;
-  color: #1e293b;
-}
-.btn-primary {
-  background: #800000;
-  color: #ffffff;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
+.section-title {
+  font-size: var(--fs-md);
   font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.btn-primary:hover {
-  background: #990000;
+  color: var(--ink);
 }
 .btn-lib {
-  background: #f1f5f9;
-  color: #800000;
-  border: 1px solid #cbd5e1;
+  background: var(--paper);
+  color: var(--maroon);
+  border: 1px solid var(--rule-strong);
   padding: 0.35rem 0.65rem;
-  border-radius: 4px;
-  font-size: 0.8rem;
-  font-weight: 700;
+  border-radius: var(--radius);
+  font-size: var(--fs-xs);
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s;
 }
 .btn-lib:hover {
-  background: #800000;
-  color: #ffffff;
-  border-color: #800000;
+  background: var(--maroon);
+  color: #fff;
+  border-color: var(--maroon);
 }
 .form-card {
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 1.5rem;
-  margin-bottom: 1.5rem;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: var(--s5);
+  margin-bottom: var(--s5);
 }
 .form-card h3 {
-  color: #800000;
-  margin-bottom: 0.5rem;
+  color: var(--ink);
+  margin-bottom: var(--s2);
 }
 .form-hint {
-  font-size: 0.85rem;
-  color: #64748b;
-  margin-bottom: 1rem;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  margin-bottom: var(--s4);
 }
 .grid-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 1rem;
+  gap: var(--s4);
 }
 .full-width {
   grid-column: 1 / -1;
 }
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-.form-group label {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #334155;
-}
 .form-group input {
   padding: 0.5rem 0.75rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 0.9rem;
-}
-.form-group input:focus {
-  border-color: #800000;
-  outline: none;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  font-size: var(--fs-sm);
 }
 .form-actions {
   display: flex;
   justify-content: flex-end;
-  margin-top: 0.5rem;
-}
-.card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-  overflow: hidden;
+  margin-top: var(--s2);
 }
 .table-container {
   overflow-x: auto;
 }
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: 0.9rem;
-}
-.data-table th, .data-table td {
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid #f1f5f9;
-}
-.data-table th {
-  background: #f8fafc;
-  color: #475569;
-  font-weight: 600;
-}
 .code-badge {
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: var(--paper-warm);
+  color: var(--ink-2);
   font-family: monospace;
   font-weight: 600;
   padding: 0.2rem 0.4rem;
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 .status-badge {
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: var(--fs-xs);
+  font-weight: 600;
   padding: 0.15rem 0.5rem;
-  border-radius: 12px;
+  border-radius: var(--radius);
 }
 .badge-active {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--ok-tint);
+  color: var(--ok);
 }
 .badge-inactive {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--bad-tint);
+  color: var(--bad);
 }
 .btn-danger-sm {
-  background: #fee2e2;
-  color: #b91c1c;
-  border: 1px solid #fca5a5;
+  background: var(--paper);
+  color: var(--bad);
+  border: 1px solid var(--bad);
   padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  font-size: 0.75rem;
+  border-radius: var(--radius);
+  font-size: var(--fs-xs);
   font-weight: 600;
   cursor: pointer;
 }
 .btn-danger-sm:hover:not(:disabled) {
-  background: #ef4444;
-  color: #ffffff;
+  background: var(--bad);
+  color: #fff;
 }
 .btn-danger-sm:disabled {
   opacity: 0.4;
   cursor: not-allowed;
-}
-.alert-banner {
-  padding: 0.75rem 1rem;
-  border-radius: 6px;
-  font-size: 0.9rem;
-}
-.alert-error {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
-}
-.alert-success {
-  background: #f0fdf4;
-  color: #15803d;
-  border: 1px solid #bbf7d0;
 }
 .font-bold {
   font-weight: 600;
@@ -611,11 +531,11 @@ onMounted(async () => {
   font-size: 0.8rem;
 }
 .text-muted {
-  color: #64748b;
+  color: var(--muted);
 }
 .empty-state {
-  padding: 2.5rem;
+  padding: var(--s6);
   text-align: center;
-  color: #64748b;
+  color: var(--muted);
 }
 </style>

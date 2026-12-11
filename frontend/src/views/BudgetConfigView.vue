@@ -120,16 +120,16 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="budget-config-container">
-    <div class="view-header">
+  <div class="page">
+    <div class="page-head head-row">
       <div>
-        <h1 class="view-title">Approved Line-Item Budget Setup (LIB)</h1>
-        <p class="view-subtitle">UC-1.1: Configure contractual line-item allotments and manage remaining balances</p>
+        <h2>Budgets</h2>
+        <p class="subtitle">Line-item allotments and balances per project.</p>
       </div>
 
       <!-- Project Selector Dropdown -->
       <div class="project-selector-wrapper">
-        <label for="project-select">Active Project:</label>
+        <label for="project-select">Project</label>
         <select id="project-select" v-model="selectedProjectId" class="project-select">
           <option v-for="p in projects" :key="p.id" :value="p.id">
             [{{ p.project_code }}] {{ p.title }}
@@ -139,11 +139,11 @@ onMounted(() => {
     </div>
 
     <!-- Alert Banners -->
-    <div v-if="errorMessage" class="alert-banner alert-error">
-      <span>&#9888; {{ errorMessage }}</span>
+    <div v-if="errorMessage" class="alert alert-error">
+      <span>{{ errorMessage }}</span>
     </div>
-    <div v-if="successMessage" class="alert-banner alert-success">
-      <span>&#10004; {{ successMessage }}</span>
+    <div v-if="successMessage" class="alert alert-ok">
+      <span>{{ successMessage }}</span>
     </div>
 
     <div v-if="selectedProject">
@@ -166,80 +166,46 @@ onMounted(() => {
     </div>
 
     <div v-else-if="projects.length === 0" class="empty-prompt">
-      <p>No projects found. Please create a project first under <router-link to="/projects">Projects &amp; Users</router-link>.</p>
+      <p>No projects found. Please create a project first under <router-link to="/projects">Projects &amp; users</router-link>.</p>
     </div>
   </div>
 </template>
 
 <style scoped>
-.budget-config-container {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-.view-header {
+.head-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 1rem;
-  border-bottom: 2px solid #e2e8f0;
-  padding-bottom: 1rem;
-}
-.view-title {
-  color: #800000;
-  font-size: 1.75rem;
-  font-weight: 800;
-}
-.view-subtitle {
-  color: #64748b;
-  font-size: 0.9rem;
+  gap: var(--s4);
 }
 .project-selector-wrapper {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--s2);
 }
 .project-selector-wrapper label {
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
-  color: #334155;
+  color: var(--ink-2);
 }
 .project-select {
   padding: 0.5rem 0.75rem;
-  font-size: 0.9rem;
-  font-weight: 600;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  background-color: #ffffff;
-  color: #1e293b;
+  font-size: var(--fs-sm);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background-color: var(--paper);
+  color: var(--ink);
   max-width: 320px;
 }
-.alert-banner {
-  padding: 0.75rem 1rem;
-  border-radius: 6px;
-  font-size: 0.9rem;
-}
-.alert-error {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
-}
-.alert-success {
-  background: #f0fdf4;
-  color: #15803d;
-  border: 1px solid #bbf7d0;
-}
 .empty-prompt {
-  background: #ffffff;
-  padding: 2.5rem;
-  border-radius: 8px;
+  padding: var(--s6);
   text-align: center;
-  border: 1px solid #e2e8f0;
-  color: #64748b;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
 }
 .empty-prompt a {
-  color: #800000;
-  font-weight: 700;
+  color: var(--maroon);
+  font-weight: 600;
 }
 </style>
