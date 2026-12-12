@@ -355,6 +355,7 @@ onMounted(async () => {
               <td class="text-sm text-muted">{{ u.email || '—' }}</td>
               <td>
                 <select
+                  class="select select-sm"
                   :value="u.role"
                   :disabled="!u.is_active"
                   @change="handleRoleChange(u, $event.target.value)"
@@ -509,17 +510,18 @@ onMounted(async () => {
   min-height: 40px;
   background: var(--paper);
   color: var(--bad);
-  border: 1px solid var(--bad);
-  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--rule-strong);
+  padding: 0.25rem 0.75rem;
   border-radius: var(--radius);
   font-size: var(--fs-xs);
   font-weight: 600;
   cursor: pointer;
 }
 .btn-danger-sm:hover:not(:disabled) {
-  background: var(--bad);
-  color: #fff;
+  background: var(--bad-tint);
+  border-color: var(--bad);
 }
+.select-sm { width: auto; min-height: 40px; padding: 0.35rem 0.6rem; font-size: var(--fs-sm); }
 .btn-danger-sm:disabled {
   opacity: 0.4;
   cursor: not-allowed;

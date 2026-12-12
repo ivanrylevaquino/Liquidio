@@ -303,12 +303,9 @@ function formatPHP(amount) {
 .text-muted {
   color: var(--muted);
 }
-.text-dost-rem {
-  color: #2F5D8A;
-  font-weight: 600;
-}
+.text-dost-rem,
 .text-citu-rem {
-  color: var(--maroon);
+  color: var(--ink);
   font-weight: 600;
 }
 .btn-edit {
