@@ -11,10 +11,10 @@ import AppIcon from '../components/AppIcon.vue'
 const route = useRoute()
 
 const STEPS = [
-  { label: 'Budget', so: 'SO1', to: '/budgets' },
-  { label: 'Record & capture', so: 'SO2', to: '/expenses' },
-  { label: 'Classify & track', so: 'SO3 · SO5', to: '/dashboard' },
-  { label: 'Liquidate & approve', so: 'SO4 · SO6', to: '/reports' }
+  { label: 'Budget', so: 'Approved line items', to: '/budgets' },
+  { label: 'Record & capture', so: 'Scan or type receipts', to: '/expenses' },
+  { label: 'Classify & track', so: 'DOST or CIT-U, money used', to: '/dashboard' },
+  { label: 'Liquidate & approve', so: 'Review, then Form 3-A', to: '/reports' }
 ]
 const authStore = useAuthStore()
 

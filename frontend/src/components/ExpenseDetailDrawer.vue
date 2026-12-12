@@ -138,7 +138,7 @@ async function act(action) {
 function describe(log) {
   const d = log.details || {}
   switch (log.action_type) {
-    case 'EXPENSE_CREATED': return `Encoded (${d.entry_mode || 'MANUAL'}) — ₱${formatPhp(d.total_amount)}${d.overridden ? ', classification overridden' : ''}`
+    case 'EXPENSE_CREATED': return `${d.entry_mode === 'OCR' ? 'Recorded from a scanned receipt' : d.entry_mode === 'UPLOAD' ? 'Recorded with a receipt photo' : 'Recorded by hand'} — ₱${formatPhp(d.total_amount)}${d.overridden ? ', classification overridden' : ''}`
     case 'EXPENSE_UPDATED': return `Edited after ${d.previous_status === 'RETURNED' ? 'return' : 'review'}`
     case 'EXPENSE_SPLIT': return `Split into ${(d.splits || []).length} portions`
     case 'EXPENSE_APPROVED': return `Approved${d.comment ? ` — “${d.comment}”` : ''}`

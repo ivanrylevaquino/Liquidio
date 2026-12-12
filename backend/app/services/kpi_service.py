@@ -66,8 +66,8 @@ BASELINE_ROWS = [
     ("phase2", "2 · Capture, Validation & Storage", "phase"),
     ("phase3", "3 · Classification & Budget", "phase"),
     ("phase4", "4 · Approval & Reporting", "phase"),
-    ("k1", "K1 · Report preparation (minutes per report)", "kpi"),
-    ("k2", "K2 · Encoding (minutes per receipt)", "kpi"),
+    ("k1", "Report preparation (minutes per report)", "kpi"),
+    ("k2", "Encoding (minutes per receipt)", "kpi"),
 ]
 
 
@@ -207,7 +207,7 @@ class KpiService:
 
         sus = SusService.summary(db)
         notes = [
-            "Durations are measured from the activity log; they need the timed simulation (SDD §4.6) before they say anything about the As-Is baseline.",
+            "Durations are measured from the activity log; compare them with the times from the old workflow before drawing conclusions.",
         ]
         return KpiSummary(
             project_id=project_id,

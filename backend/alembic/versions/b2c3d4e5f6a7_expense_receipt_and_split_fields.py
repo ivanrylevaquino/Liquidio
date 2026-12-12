@@ -25,19 +25,19 @@ depends_on: Union[str, Sequence[str], None] = None
 # (Also written into database/schema.sql by scripts/export_schema.py.)
 STARTER_RULES = [
     {'keyword_or_category': 'electricity', 'funding_source': 'CITU_COUNTERPART',
-     'description': 'Utilities are institutional overhead (SRS UC-3.1 example)', 'priority': 10, 'is_active': True},
+     'description': 'Utilities are institutional overhead', 'priority': 10, 'is_active': True},
     {'keyword_or_category': 'orientation', 'funding_source': 'CITU_COUNTERPART',
-     'description': 'Internal orientation is a counterpart cost (SRS UC-3.1 example)', 'priority': 10, 'is_active': True},
+     'description': 'Internal orientation is a counterpart cost', 'priority': 10, 'is_active': True},
     {'keyword_or_category': 'overhead', 'funding_source': 'CITU_COUNTERPART',
-     'description': 'Institutional overhead (SRS UC-3.1 example)', 'priority': 10, 'is_active': True},
+     'description': 'Institutional overhead', 'priority': 10, 'is_active': True},
     {'keyword_or_category': 'equipment', 'funding_source': 'DOST_REIMBURSABLE',
-     'description': 'Project equipment is a direct cost (SDD FundingRuleEngine example)', 'priority': 20, 'is_active': True},
+     'description': 'Project equipment is a direct cost', 'priority': 20, 'is_active': True},
     {'keyword_or_category': 'travel', 'funding_source': 'DOST_REIMBURSABLE',
-     'description': 'Project travel is a direct cost (SRS UC-3.1 example)', 'priority': 20, 'is_active': True},
+     'description': 'Project travel is a direct cost', 'priority': 20, 'is_active': True},
     {'keyword_or_category': 'supplies', 'funding_source': 'DOST_REIMBURSABLE',
-     'description': 'Research supplies are a direct cost (SRS UC-3.1 example)', 'priority': 30, 'is_active': True},
+     'description': 'Research supplies are a direct cost', 'priority': 30, 'is_active': True},
     {'keyword_or_category': 'contracted services', 'funding_source': 'DOST_REIMBURSABLE',
-     'description': 'Contracted services are a direct cost (SRS UC-3.1 example)', 'priority': 30, 'is_active': True},
+     'description': 'Contracted services are a direct cost', 'priority': 30, 'is_active': True},
 ]
 
 

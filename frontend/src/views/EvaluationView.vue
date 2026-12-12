@@ -148,7 +148,7 @@ const cards = computed(() => {
   const kept = k.ocr_fields.filter(f => f.kept_pct != null)
   out.push({ code: 'K13', title: 'OCR field accuracy', value: kept.length ? pct0(kept.reduce((s, f) => s + f.kept_pct, 0) / kept.length) : '—',
     target: 'Benchmark ≥ 100 receipts', status: 'info',
-    text: kept.length ? `In use, staff kept the OCR value ${pct0(kept.reduce((s, f) => s + f.kept_pct, 0) / kept.length)} of the time across ${k.ocr_receipts_confirmed} receipt(s). The formal figure comes from scripts/ocr_benchmark.py.` : 'Measured offline with scripts/ocr_benchmark.py on a labelled set.' })
+    text: kept.length ? `In use, staff kept the OCR value ${pct0(kept.reduce((s, f) => s + f.kept_pct, 0) / kept.length)} of the time across ${k.ocr_receipts_confirmed} receipt(s). The formal accuracy figure comes from the team's OCR test on a labelled set of receipts.` : 'Measured separately by the team on a labelled set of receipts.' })
   out.push({ code: 'K15', title: 'Usability (SUS)', value: k.k15_sus_mean == null ? '—' : String(k.k15_sus_mean), target: '≥ 70',
     status: k.k15_sus_mean == null ? 'nodata' : k.k15_sus_mean >= 70 ? 'met' : 'miss',
     text: k.k15_sus_mean == null ? 'Ask staff to fill in the Survey page.' : `Rated "${sus.value?.band}" by ${k.k15_sus_responses} respondent(s).` })
@@ -214,7 +214,7 @@ async function retrySync() {
       <h3>Evaluation targets</h3>
       <ul class="targets">
         <li v-for="t in TARGETS" :key="t.rq">
-          <div class="target-top"><strong>{{ t.title }}</strong> <span class="badge badge-muted">{{ t.rq }}</span></div>
+          <div class="target-top"><strong>{{ t.title }}</strong></div>
           <div class="small">Not yet measured with project office staff</div>
           <div class="small muted">Collected with: {{ t.tool }}</div>
         </li>
@@ -225,7 +225,7 @@ async function retrySync() {
     <div v-if="kpi" class="score-grid">
       <div v-for="c in cards" :key="c.code" class="card score">
         <div class="score-top">
-          <span class="code">{{ c.code }}</span>
+          <span></span>
           <span class="badge" :class="STATUS[c.status].cls">{{ STATUS[c.status].text }}</span>
         </div>
         <div class="score-title">{{ c.title }}</div>
@@ -238,20 +238,20 @@ async function retrySync() {
     <!-- Before vs after -->
     <div class="card">
       <h3>Before vs. after (timed simulation)</h3>
-      <p class="small muted">Minutes per report for the same set of receipts, timed in the old workflow (As-Is) and in Liquidio (To-Be). Δ% = (As-Is − To-Be) ÷ As-Is.</p>
+      <p class="small muted">Minutes per report for the same set of receipts, timed in the old workflow (before) and in Liquidio (after).</p>
       <div class="table-wrap">
         <table class="data-table timing">
-          <thead><tr><th>Phase</th><th class="num">As-Is (min)</th><th class="num">To-Be (min)</th><th class="num">Δ (min)</th><th class="num">Δ%</th></tr></thead>
+          <thead><tr><th>Phase</th><th class="num">Before (min)</th><th class="num">With Liquidio (min)</th><th class="num">Saved (min)</th><th class="num">Saved (%)</th></tr></thead>
           <tbody>
             <tr v-for="p in phases" :key="p.key">
               <td>{{ p.label }}</td>
-              <td class="num"><input v-model="edit[p.key].as_is" class="input mini" type="number" :readonly="!canEditBaselines" min="0" step="0.5" :aria-label="`${p.label} As-Is minutes`" /></td>
-              <td class="num"><input v-model="edit[p.key].to_be" class="input mini" type="number" :readonly="!canEditBaselines" min="0" step="0.5" :aria-label="`${p.label} To-Be minutes`" /></td>
+              <td class="num"><input v-model="edit[p.key].as_is" class="input mini" type="number" :readonly="!canEditBaselines" min="0" step="0.5" :aria-label="`${p.label} minutes before`" /></td>
+              <td class="num"><input v-model="edit[p.key].to_be" class="input mini" type="number" :readonly="!canEditBaselines" min="0" step="0.5" :aria-label="`${p.label} minutes with Liquidio`" /></td>
               <td class="num">{{ delta(edit[p.key].as_is, edit[p.key].to_be).d == null ? '—' : delta(edit[p.key].as_is, edit[p.key].to_be).d.toFixed(1) }}</td>
               <td class="num">{{ delta(edit[p.key].as_is, edit[p.key].to_be).pct == null ? '—' : pct0(delta(edit[p.key].as_is, edit[p.key].to_be).pct) }}</td>
             </tr>
             <tr class="total">
-              <td><strong>Total per report (K1)</strong></td>
+              <td><strong>Total per report</strong></td>
               <td class="num">{{ totals.as_is == null ? '—' : totals.as_is.toFixed(1) }}</td>
               <td class="num">{{ totals.to_be == null ? '—' : totals.to_be.toFixed(1) }}</td>
               <td class="num">{{ totals.d == null ? '—' : totals.d.toFixed(1) }}</td>
@@ -271,19 +271,19 @@ async function retrySync() {
         <span class="small muted">{{ saved }} <template v-if="baselineMeta.updated_by">Last saved by {{ baselineMeta.updated_by }}.</template></span>
       </div>
       <div v-if="phaseChart.length" class="mt-lg">
-        <HBarChart :rows="phaseChart" :series="[{ key: 'as_is', label: 'Before (As-Is)', color: AS_IS }, { key: 'to_be', label: 'With Liquidio (To-Be)', color: TO_BE }]"
+        <HBarChart :rows="phaseChart" :series="[{ key: 'as_is', label: 'Before', color: AS_IS }, { key: 'to_be', label: 'With Liquidio', color: TO_BE }]"
           :format="v => `${Number(v).toFixed(0)} min`" :label-width="230" caption="Minutes per phase, before and after" />
       </div>
     </div>
 
     <div v-if="kpi" class="chart-grid">
       <div class="card">
-        <h3>Report preparation time (K1)</h3>
+        <h3>Report preparation time</h3>
         <HBarChart :rows="k1Rows" :format="v => `${Number(v).toFixed(0)} min`" :reference="{ value: 60, label: 'Target 60 min' }"
           caption="From opening the report generator to the first export" />
       </div>
       <div class="card">
-        <h3>Encoding time per receipt (K2)</h3>
+        <h3>Encoding time per receipt</h3>
         <HBarChart :rows="k2Rows" :format="v => `${Number(v).toFixed(1)} min`" caption="Average minutes from starting to confirming a receipt" />
       </div>
       <div class="card">
@@ -292,7 +292,7 @@ async function retrySync() {
           caption="Share of confirmed receipts where staff kept the OCR value; lowest first" />
       </div>
       <div class="card">
-        <h3>Usability (SUS, K15)</h3>
+        <h3>Usability (SUS)</h3>
         <SusScale :mean="sus?.mean ?? null" :scores="sus?.scores || []" :band="sus?.band" />
         <div v-if="susRows.length" class="mt-lg">
           <HBarChart :rows="susRows" :max="4" :format="v => Number(v).toFixed(1)" :label-width="250"

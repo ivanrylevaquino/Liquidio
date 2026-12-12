@@ -62,7 +62,7 @@ async function toggle(rule) {
     </div>
     <div v-if="error" class="alert alert-error">{{ error }}</div>
     <div v-if="notice" class="alert alert-ok">{{ notice }}</div>
-    <div class="alert alert-info">The starter rules come from the examples in the SRS. Review them against the office's actual DOST/CIT-U policy.</div>
+    <div class="alert alert-info">These are starter rules. Check them against the office's actual DOST and CIT-U policy.</div>
 
     <div v-if="authStore.hasRole('ADMIN')" class="card">
       <h3>{{ editingId ? `Edit rule #${editingId}` : 'Add a rule' }}</h3>

@@ -14,19 +14,19 @@ const currentUser = computed(() => authStore.user)
 
 // Links grouped by project objective; each link lists the roles that can use it (empty = everyone)
 const GROUPS = [
-  { title: 'Budget & recording', tag: 'GO1', links: [
+  { title: 'Budget & recording', tag: '', links: [
     { to: '/projects', icon: 'folder', label: 'Projects & users', roles: ['ADMIN'] },
     { to: '/budgets', icon: 'wallet', label: 'Budgets' },
     { to: '/expenses', icon: 'receipt', label: 'Expenses' }
   ] },
-  { title: 'Receipt capture', tag: 'GO2', links: [
+  { title: 'Receipt capture', tag: '', links: [
     { to: '/expenses/scan', icon: 'scan', label: 'Scan receipt', roles: ['ENCODER'] }
   ] },
-  { title: 'Classification', tag: 'GO3', links: [
+  { title: 'Funding & budget', tag: '', links: [
     { to: '/rules', icon: 'list-check', label: 'Charging rules' },
     { to: '/dashboard', icon: 'chart-pie', label: 'Budget vs actual' }
   ] },
-  { title: 'Liquidation & governance', tag: 'GO4', links: [
+  { title: 'Review & reports', tag: '', links: [
     { to: '/approvals', icon: 'clipboard-check', label: 'Review queue', roles: ['APPROVER'] },
     { to: '/reports', icon: 'file-text', label: 'Form 3-A reports' },
     { to: '/activity-log', icon: 'history', label: 'Activity log', roles: ['APPROVER', 'ADMIN'] },
@@ -55,7 +55,7 @@ const groups = computed(() => GROUPS
         <router-link to="/home" class="nav-item"><AppIcon name="home" />Home</router-link>
       </div>
       <div v-for="g in groups" :key="g.title" class="nav-group">
-        <h3 class="nav-heading">{{ g.title }} <span class="nav-tag">{{ g.tag }}</span></h3>
+        <h3 class="nav-heading">{{ g.title }}</h3>
         <router-link v-for="l in g.links" :key="l.to" :to="l.to" class="nav-item"><AppIcon :name="l.icon" />{{ l.label }}</router-link>
       </div>
     </nav>
@@ -110,7 +110,6 @@ const groups = computed(() => GROUPS
 .sidebar-nav { flex: 1; padding: var(--s2) 0; }
 .nav-group { padding: var(--s2) 0; }
 .nav-heading { margin: 0; padding: var(--s1) var(--s4); font-size: var(--fs-xs); font-weight: 500; color: #D9B8B3; }
-.nav-tag { margin-left: var(--s1); padding: 0 6px; border: 1px solid #A8666B; border-radius: 999px; font-size: 10px; letter-spacing: 0.04em; color: #E8C46A; }
 .nav-item {
   display: flex;
   align-items: center;
