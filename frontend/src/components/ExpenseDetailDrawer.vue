@@ -107,10 +107,13 @@ async function act(action) {
       body = { comment: comment.value }
     }
     expense.value = await apiJson(`/api/expenses/${props.expenseId}/${action}`, { method: 'POST', body: JSON.stringify(body) })
+    const id = props.expenseId
+    try {
+      const h = await apiJson(`/api/expenses/${id}/history`)
+      if (props.expenseId === id) history.value = h.items
+    } catch { /* history is optional; the action already succeeded */ }
     emit('changed', expense.value)
-    emit('done', props.expenseId, action)
-    const h = await apiJson(`/api/expenses/${props.expenseId}/history`)
-    history.value = h.items
+    emit('done', id, action)
   } catch (e) {
     error.value = e.message
   } finally {

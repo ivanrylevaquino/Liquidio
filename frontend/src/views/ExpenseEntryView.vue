@@ -193,9 +193,9 @@ onMounted(() => {
               <th class="hide-sm">Funding</th>
               <th class="num">Amount (PHP)</th>
               <th class="hide-sm">Receipt</th>
-              <th>Compliance</th>
+              <th class="hide-sm">Compliance</th>
               <th>Status</th>
-              <th></th>
+              <th class="hide-sm"></th>
             </tr>
           </thead>
           <tbody>
@@ -211,11 +211,11 @@ onMounted(() => {
                 <button v-if="canEncode && !liveReceipt(exp) && !['LIQUIDATED', 'REJECTED'].includes(exp.status)" type="button" class="btn btn-sm" @click="pickPhoto(exp)">Attach photo</button>
                 <span v-else-if="!exp.receipts.length" class="muted small">None</span>
               </td>
-              <td>
+              <td class="hide-sm">
                 <span class="badge" :class="exp.is_valid_receipt ? 'badge-ok' : 'badge-flag'">{{ exp.is_valid_receipt ? 'Compliant' : 'Flagged' }}</span>
               </td>
               <td><span class="badge" :class="`status-${exp.status}`">{{ STATUS_LABELS[exp.status] }}</span></td>
-              <td @click.stop>
+              <td class="hide-sm" @click.stop>
                 <button
                   v-if="canEncode && ['PENDING_REVIEW', 'RETURNED'].includes(exp.status) && (exp.encoded_by_id === authStore.user?.id || authStore.hasRole('ADMIN'))"
                   type="button" class="btn btn-sm" @click="openEdit(exp)"
@@ -229,7 +229,7 @@ onMounted(() => {
               <td colspan="2" class="show-sm">{{ expenses.length }} {{ expenses.length === 1 ? 'expense' : 'expenses' }}</td>
               <td class="num">₱{{ formatPhp(listTotal) }}</td>
               <td colspan="4" class="hide-sm"></td>
-              <td colspan="3" class="show-sm"></td>
+              <td colspan="1" class="show-sm"></td>
             </tr>
           </tfoot>
         </table>
@@ -264,6 +264,13 @@ onMounted(() => {
 .nowrap { white-space: nowrap; }
 tfoot td { padding: 10px 12px; border-top: 1px solid var(--rule-strong); font-weight: 600; font-size: var(--fs-sm); }
 .show-sm { display: none; }
-@media (max-width: 640px) { .hide-sm { display: none; } .show-sm { display: table-cell; } }
+@media (max-width: 640px) {
+  .hide-sm { display: none; }
+  .show-sm { display: table-cell; }
+  .card:has(table) { padding-left: var(--s3); padding-right: var(--s3); }
+  table th, table td { padding-left: 6px; padding-right: 6px; }
+  table th, table td.nowrap:not(.num) { white-space: normal; }
+  table .badge { white-space: normal; text-align: center; }
+}
 .empty p { margin: 0 0 var(--s3); }
 </style>

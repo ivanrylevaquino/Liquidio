@@ -152,7 +152,7 @@ function fundingText(exp) {
               <th class="num">Amount (PHP)</th>
               <th>Compliance</th>
               <th class="hide-sm">Encoded by</th>
-              <th v-if="status === 'PENDING_REVIEW'">Waiting</th>
+              <th v-if="status === 'PENDING_REVIEW'" class="hide-sm">Waiting</th>
             </tr>
           </thead>
           <tbody>
@@ -172,7 +172,7 @@ function fundingText(exp) {
                 <span v-if="!e.receipts.length" class="badge badge-warn ml-sm">No photo</span>
               </td>
               <td class="small hide-sm">{{ e.encoded_by_name }}</td>
-              <td v-if="status === 'PENDING_REVIEW'" class="small nowrap" :title="`Submitted ${formatDate(waitingSince(e))}`">{{ formatAge(waitingSince(e)) }}</td>
+              <td v-if="status === 'PENDING_REVIEW'" class="small nowrap hide-sm" :title="`Submitted ${formatDate(waitingSince(e))}`">{{ formatAge(waitingSince(e)) }}</td>
             </tr>
           </tbody>
         </table>
@@ -188,5 +188,10 @@ function fundingText(exp) {
 .ml-sm { margin-left: 0.3rem; }
 .nowrap { white-space: nowrap; }
 .particulars { max-width: 18rem; }
-@media (max-width: 640px) { .hide-sm { display: none; } }
+@media (max-width: 640px) {
+  .hide-sm { display: none; }
+  .card:has(> .table-wrap), .card:has(table) { padding-left: var(--s3); padding-right: var(--s3); }
+  table th, table td { padding-left: 6px; padding-right: 6px; }
+  table th, table td.nowrap:not(.num) { white-space: normal; }
+}
 </style>

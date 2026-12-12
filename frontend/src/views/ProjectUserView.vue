@@ -120,6 +120,7 @@ const pendingRole = ref(null) // { user, role, el } awaiting confirmation
 function requestRoleChange(user, event) {
   const el = event.target
   if (el.value === user.role) return
+  if (pendingRole.value) cancelRoleChange()
   errorMessage.value = ''
   successMessage.value = ''
   pendingRole.value = { user, role: el.value, el }
@@ -131,9 +132,10 @@ function cancelRoleChange() {
 }
 
 async function confirmRoleChange() {
-  const { user, role } = pendingRole.value
+  const { user, role, el } = pendingRole.value
   pendingRole.value = null
-  await handleRoleChange(user, role)
+  const ok = await handleRoleChange(user, role)
+  if (!ok && el) el.value = user.role
 }
 
 async function handleRoleChange(user, role) {
@@ -149,10 +151,13 @@ async function handleRoleChange(user, role) {
       throw new Error(data.detail || 'Failed to change role')
     }
     successMessage.value = `${data.username} is now ${ROLE_LABELS[data.role]}.`
+    await fetchUsers()
+    return true
   } catch (err) {
     errorMessage.value = err.message
+    await fetchUsers()
+    return false
   }
-  await fetchUsers()
 }
 
 async function handleDeactivateUser(user) {
