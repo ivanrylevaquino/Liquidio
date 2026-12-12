@@ -96,7 +96,7 @@ const rows = computed(() => {
     out.push({ key: 'review', tone: 'maroon', title: n === 1 ? 'expense waiting for your review' : 'expenses waiting for your review', count: n, detail: 'Check each receipt, then approve, return or reject.', label: 'Start reviewing', to: `/approvals?project=${pid}` })
   }
   const over = items.filter(i => i.status === 'OVER')
-  const overBy = over.reduce((sum, i) => sum + Math.max(0, Number(i.used_dost || 0) + Number(i.used_citu || 0) - Number(i.dost_allotment || 0) - Number(i.citu_allotment || 0)), 0)
+  const overBy = over.reduce((sum, i) => sum + Math.max(0, Number(i.used_dost || 0) - Number(i.dost_allotment || 0)) + Math.max(0, Number(i.used_citu || 0) - Number(i.citu_allotment || 0)), 0)
   out.push({ key: 'over', tone: 'bad', title: over.length === 1 ? 'line item over budget' : 'line items over budget', count: over.length, detail: overBy > 0 ? `₱${formatPhp(overBy)} over the approved amount in total` : over.map(i => i.item_code).join(', '), label: 'See line items', to: `/dashboard?project=${pid}` })
   const approved = counts.APPROVED || 0
   out.push({ key: 'ready', tone: 'ok', title: approved === 1 ? 'approved expense ready for Form 3-A' : 'approved expenses ready for Form 3-A', count: approved, detail: 'Not yet in a liquidation report.', label: 'Make a report', to: `/reports?project=${pid}` })
