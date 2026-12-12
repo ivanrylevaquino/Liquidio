@@ -5,7 +5,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { apiJson } from '../services/api'
 import { useAuthStore } from '../stores/auth'
-import { formatPhp } from '../utils/format'
+import { formatPhp, formatDate, daysSince } from '../utils/format'
 import AppIcon from '../components/AppIcon.vue'
 
 const route = useRoute()
@@ -68,45 +68,51 @@ onMounted(async () => {
 })
 watch(projectId, load)
 
+// To-do rows, most urgent first. Only rows with something waiting are shown.
+// Peso totals and ages only where the data is already loaded (the encoder's own expenses).
+function ago(n) {
+  return n === 0 ? 'today' : n === 1 ? '1 day ago' : `${n} days ago`
+}
+function mineSummary(status, stampOf) {
+  const list = myExpenses.value.filter(x => x.status === status)
+  if (!list.length) return { count: 0, detail: '' }
+  const total = list.reduce((sum, x) => sum + Number(x.total_amount || 0), 0)
+  const oldest = Math.max(...list.map(x => daysSince(stampOf(x)) ?? 0))
+  return { count: list.length, detail: `₱${formatPhp(total)} · oldest ${ago(oldest)}` }
+}
+
 const rows = computed(() => {
   const pid = projectId.value
   if (!pid || !summary.value) return []
   const counts = summary.value.expense_counts || {}
-  const mine = status => myExpenses.value.filter(x => x.status === status).length
-  const lineItems = status => (summary.value.items || []).filter(i => i.status === status).length
+  const items = summary.value.items || []
   const out = []
   if (isEncoder.value) {
-    out.push({ icon: 'arrow-back-up', tone: 'gold', title: 'Returned to you', count: mine('RETURNED'), label: 'Fix expenses', to: `/expenses?project=${pid}&status=RETURNED` })
-    out.push({ icon: 'clock', tone: 'maroon', title: 'Waiting for review', count: mine('PENDING_REVIEW'), label: 'View expenses', to: `/expenses?project=${pid}&status=PENDING_REVIEW` })
+    const r = mineSummary('RETURNED', x => x.reviewed_at || x.updated_at || x.created_at)
+    out.push({ key: 'returned', tone: 'bad', title: r.count === 1 ? 'expense returned to you' : 'expenses returned to you', count: r.count, detail: r.detail ? `${r.detail}. Read the approver's comment, fix and resubmit.` : '', label: 'Fix returned', to: `/expenses?project=${pid}&status=RETURNED` })
   }
   if (isReviewer.value) {
-    out.push({ icon: 'clock', tone: 'maroon', title: 'Waiting for your review', count: counts.PENDING_REVIEW || 0, label: 'Open review queue', to: `/approvals?project=${pid}` })
-    out.push({ icon: 'arrow-back-up', tone: 'gold', title: 'Returned to encoders', count: counts.RETURNED || 0, label: 'View returned', to: `/approvals?project=${pid}&status=RETURNED` })
+    const n = counts.PENDING_REVIEW || 0
+    out.push({ key: 'review', tone: 'maroon', title: n === 1 ? 'expense waiting for your review' : 'expenses waiting for your review', count: n, detail: 'Check each receipt, then approve, return or reject.', label: 'Start reviewing', to: `/approvals?project=${pid}` })
   }
-  out.push({ icon: 'circle-check', tone: 'green', title: 'Ready for a report', count: counts.APPROVED || 0, label: 'Make a report', to: `/reports?project=${pid}` })
-  out.push({ icon: 'alert-triangle', tone: 'red', title: 'Line items over budget', count: lineItems('OVER'), label: 'Open dashboard', to: `/dashboard?project=${pid}` })
-  out.push({ icon: 'alert-triangle', tone: 'gold', title: 'Line items near the limit (80% or more)', count: lineItems('WARNING'), label: 'Open dashboard', to: `/dashboard?project=${pid}` })
+  const over = items.filter(i => i.status === 'OVER')
+  const overBy = over.reduce((sum, i) => sum + Math.max(0, Number(i.used_dost || 0) + Number(i.used_citu || 0) - Number(i.dost_allotment || 0) - Number(i.citu_allotment || 0)), 0)
+  out.push({ key: 'over', tone: 'bad', title: over.length === 1 ? 'line item over budget' : 'line items over budget', count: over.length, detail: overBy > 0 ? `₱${formatPhp(overBy)} over the approved amount in total` : over.map(i => i.item_code).join(', '), label: 'See line items', to: `/dashboard?project=${pid}` })
+  const approved = counts.APPROVED || 0
+  out.push({ key: 'ready', tone: 'ok', title: approved === 1 ? 'approved expense ready for Form 3-A' : 'approved expenses ready for Form 3-A', count: approved, detail: 'Not yet in a liquidation report.', label: 'Make a report', to: `/reports?project=${pid}` })
+  const near = items.filter(i => i.status === 'WARNING')
+  out.push({ key: 'near', tone: 'gold', title: near.length === 1 ? 'line item at 80% or more' : 'line items at 80% or more', count: near.length, detail: near.map(i => i.item_code).join(', '), label: 'See line items', to: `/dashboard?project=${pid}` })
   if (isAdmin.value) {
-    out.push({
-      icon: 'folder',
-      tone: 'slate',
-      title: 'Projects with no line items',
-      count: emptyProjects.value.length,
-      label: 'Set budgets',
-      to: `/budgets?project_id=${emptyProjects.value[0]?.id ?? pid}`
-    })
+    const n = emptyProjects.value.length
+    out.push({ key: 'setup', tone: 'slate', title: n === 1 ? 'project with no line-item budget' : 'projects with no line-item budget', count: n, detail: emptyProjects.value.slice(0, 3).map(p => p.project_code).join(', '), label: 'Set budgets', to: `/budgets?project_id=${emptyProjects.value[0]?.id ?? pid}` })
   }
-  return out
+  return out.filter(r => r.count > 0)
 })
 
-const greeting = computed(() => {
-  const h = new Date().getHours()
-  const part = h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'
-  const first = (authStore.user?.full_name || '').trim().split(/\s+/)[0]
-  return first ? `Good ${part}, ${first}` : `Good ${part}`
-})
 const project = computed(() => projects.value.find(p => p.id === projectId.value) || null)
-const pendingCount = computed(() => summary.value?.expense_counts?.PENDING_REVIEW || 0)
+const asOf = computed(() => `As of ${formatDate(new Date())}`)
+// Encoders get one header action; approvers and admins act from the first to-do row.
+const headerAction = computed(() => isEncoder.value && !isReviewer.value)
 
 // Budget health: one row per line item from budget-summary (LineItemUtilization).
 const health = computed(() => (summary.value?.items || []).slice(0, 6).map(i => {
@@ -130,71 +136,47 @@ const health = computed(() => (summary.value?.items || []).slice(0, 6).map(i => 
   <div class="page">
     <div class="page-head">
       <div>
-        <h2>{{ greeting }}</h2>
-        <p class="subtitle">
-          <template v-if="project">{{ project.project_code }} &middot; {{ project.title }}</template>
-          <template v-else>What needs you now in this project.</template>
-        </p>
+        <h2>{{ project ? `${project.project_code} · ${project.title}` : 'Home' }}</h2>
+        <p class="subtitle">{{ asOf }}</p>
       </div>
-      <select v-model="projectId" class="select select-inline" aria-label="Project">
-        <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.project_code }} — {{ p.title }}</option>
-      </select>
+      <div class="toolbar">
+        <select v-model="projectId" class="select select-inline" aria-label="Project">
+          <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.project_code }} — {{ p.title }}</option>
+        </select>
+        <template v-if="headerAction && projectId">
+          <router-link :to="`/expenses/scan?project=${projectId}`" class="btn btn-primary"><AppIcon name="scan" />Scan receipt</router-link>
+          <router-link :to="`/expenses?project=${projectId}`" class="btn">Type it in</router-link>
+        </template>
+      </div>
     </div>
 
     <div v-if="error" class="alert alert-error">{{ error }}</div>
-    <div v-if="projectsLoaded && !projects.length && !error" class="alert alert-info">No projects yet.</div>
-    <p v-if="loading && !summary" class="muted">Loading...</p>
+    <div v-if="projectsLoaded && !projects.length && !error" class="alert alert-info">
+      No projects yet.<template v-if="isAdmin"> <router-link to="/projects">Add the first project</router-link>.</template>
+    </div>
+    <p v-if="loading && !summary" class="muted">Loading…</p>
 
-    <section v-if="projectId" class="hero" aria-label="Main action">
-      <template v-if="isAdmin">
-        <div class="hero-text">
-          <h3>Set up and watch your projects</h3>
-          <p>Add projects, people and budgets, then keep an eye on spending.</p>
-        </div>
-        <div class="hero-actions">
-          <router-link to="/projects" class="btn hero-btn">Open projects</router-link>
-          <router-link to="/budgets" class="btn hero-btn-ghost">Budgets</router-link>
-        </div>
-      </template>
-      <template v-else-if="isReviewer">
-        <div class="hero-text">
-          <h3>{{ !summary ? 'Review queue' : pendingCount > 0 ? `${pendingCount} ${pendingCount === 1 ? 'expense' : 'expenses'} waiting for you` : "You're all caught up" }}</h3>
-          <p>{{ !summary ? 'Checking what is waiting for review.' : pendingCount > 0 ? 'Check each receipt, then approve, return or reject.' : 'Nothing is waiting for review right now.' }}</p>
-        </div>
-        <div class="hero-actions">
-          <router-link :to="`/approvals?project=${projectId}`" class="btn hero-btn">
-            <AppIcon name="clipboard-check" />Start reviewing
-          </router-link>
-        </div>
-      </template>
-      <template v-else>
-        <div class="hero-text">
-          <h3>Got a new receipt?</h3>
-          <p>Scan it and Liquidio fills in the details.</p>
-        </div>
-        <div class="hero-actions">
-          <router-link to="/expenses/scan" class="btn hero-btn"><AppIcon name="scan" />Scan receipt</router-link>
-          <router-link to="/expenses" class="btn hero-btn-ghost">Type it in</router-link>
-        </div>
-      </template>
+    <section v-if="summary" class="card todo" aria-label="Needs you now" :style="{ opacity: loading ? 0.6 : 1 }">
+      <h3>Needs you now</h3>
+      <ol v-if="rows.length" class="todo-list">
+        <li v-for="(r, i) in rows" :key="r.key" class="todo-row" :class="`tone-${r.tone}`">
+          <span class="todo-count num">{{ r.count }}</span>
+          <div class="todo-text">
+            <span class="todo-title">{{ r.title }}</span>
+            <span v-if="r.detail" class="todo-detail">{{ r.detail }}</span>
+          </div>
+          <router-link :to="r.to" class="btn" :class="i === 0 && !headerAction ? 'btn-primary' : ''">{{ r.label }}</router-link>
+        </li>
+      </ol>
+      <p v-else class="all-clear">Nothing needs you in {{ project?.project_code }} right now.</p>
     </section>
-
-    <ul v-if="rows.length" class="tiles" :style="{ opacity: loading ? 0.6 : 1 }">
-      <li v-for="r in rows" :key="r.title" class="tile" :class="`tone-${r.tone}`">
-        <span class="tile-icon"><AppIcon :name="r.icon" :size="18" /></span>
-        <span class="tile-count">{{ r.count }}</span>
-        <span class="tile-title">{{ r.title }}</span>
-        <router-link v-if="r.count > 0" :to="r.to" class="tile-link">{{ r.label }}<AppIcon name="chevron-right" :size="14" /></router-link>
-        <span v-else class="muted tile-none">Nothing waiting</span>
-      </li>
-    </ul>
 
     <section v-if="summary" class="card health" aria-label="Budget health">
       <div class="health-head">
         <h3>Budget health</h3>
-        <router-link :to="`/dashboard?project=${projectId}`" class="tile-link">Open dashboard<AppIcon name="chevron-right" :size="14" /></router-link>
+        <router-link :to="`/dashboard?project=${projectId}`" class="health-link">Open dashboard<AppIcon name="chevron-right" :size="14" /></router-link>
       </div>
-      <p v-if="!health.length" class="muted">No line items yet</p>
+      <p v-if="!health.length" class="muted">No line items yet. An admin or the project head sets them in Budgets.</p>
       <ul v-else class="health-list">
         <li v-for="h in health" :key="h.id" class="health-row" :class="`hs-${h.status}`">
           <div class="health-top">
@@ -212,50 +194,31 @@ const health = computed(() => (summary.value?.items || []).slice(0, 6).map(i => 
 </template>
 
 <style scoped>
-.hero {
-  background: #6E0F14;
-  color: #fff;
-  border-radius: 14px;
-  padding: var(--s5) var(--s6);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s4);
-  box-shadow: var(--shadow-card);
+.todo h3 { margin-bottom: var(--s2); }
+.todo-list { list-style: none; margin: 0; padding: 0; }
+.todo-row {
+  display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; align-items: center; gap: var(--s4);
+  padding: var(--s3) 0 var(--s3) var(--s3); border-left: 3px solid var(--rule-strong);
 }
-.hero-text h3 { margin: 0; color: #fff; font-size: 1.25rem; font-weight: 600; }
-.hero-text p { margin: var(--s1) 0 0; color: #F6E7E3; font-size: var(--fs-md); }
-.hero-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.hero-btn { background: #fff; color: #6E0F14; border-color: #fff; font-weight: 600; }
-.hero-btn:hover:not(:disabled) { background: #F7EDED; }
-.hero-btn-ghost { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .6); }
-.hero-btn-ghost:hover:not(:disabled) { background: #82222A; }
-.hero :focus-visible { box-shadow: 0 0 0 2px #6E0F14, 0 0 0 4px #fff; }
-
-.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s3); }
-.tile {
-  display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1);
-  background: var(--paper); border: 1px solid var(--rule); border-top: 3px solid var(--rule-strong);
-  border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: var(--s4);
+.todo-row + .todo-row { border-top: 1px solid var(--rule); }
+.todo-count { font-size: 1.75rem; font-weight: 600; line-height: 1; color: var(--ink); text-align: right; }
+.todo-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.todo-title { font-weight: 600; color: var(--ink); }
+.todo-detail { font-size: var(--fs-sm); color: var(--muted); }
+.tone-bad { border-left-color: var(--bad); }
+.tone-bad .todo-count { color: var(--bad); }
+.tone-maroon { border-left-color: var(--maroon); }
+.tone-ok { border-left-color: var(--ok); }
+.tone-gold { border-left-color: var(--gold); }
+.tone-slate { border-left-color: var(--slate); }
+.all-clear { margin: 0; color: var(--ink-2); }
+@media (max-width: 560px) {
+  .todo-row { grid-template-columns: 2.75rem minmax(0, 1fr); }
+  .todo-row .btn { grid-column: 2; justify-self: start; }
 }
-.tile-icon { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; margin-bottom: var(--s1); }
-.tile-count { font-size: 28px; font-weight: 600; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; }
-.tile-title { color: var(--ink-2); font-size: var(--fs-sm); flex: 1; }
-.tile-link { display: inline-flex; align-items: center; gap: 2px; color: var(--maroon); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; margin-top: var(--s2); }
-.tile-link:hover { text-decoration: underline; }
-.tile-none { font-size: var(--fs-sm); margin-top: var(--s2); }
-.tone-maroon { border-top-color: var(--maroon); }
-.tone-maroon .tile-icon { background: var(--maroon-tint); color: var(--maroon); }
-.tone-gold { border-top-color: var(--gold); }
-.tone-gold .tile-icon { background: var(--gold-tint); color: var(--gold-ink); }
-.tone-green { border-top-color: var(--ok); }
-.tone-green .tile-icon { background: var(--ok-tint); color: var(--ok); }
-.tone-red { border-top-color: var(--bad); }
-.tone-red .tile-icon { background: var(--bad-tint); color: var(--bad); }
-.tone-slate { border-top-color: var(--slate); }
-.tone-slate .tile-icon { background: var(--slate-tint); color: var(--slate); }
 
+.health-link { display: inline-flex; align-items: center; gap: 2px; min-height: 40px; color: var(--maroon); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; }
+.health-link:hover { text-decoration: underline; }
 .health-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); margin-bottom: var(--s3); }
 .health-head h3 { margin: 0; }
 .health-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s4); }
@@ -267,7 +230,4 @@ const health = computed(() => (summary.value?.items || []).slice(0, 6).map(i => 
 .bar-fill { height: 100%; background: var(--maroon); border-radius: 999px; }
 .hs-WARNING .bar-fill { background: var(--gold); }
 .hs-OVER .bar-fill { background: var(--bad); }
-@media (max-width: 480px) {
-  .hero { padding: var(--s4); }
-}
 </style>
