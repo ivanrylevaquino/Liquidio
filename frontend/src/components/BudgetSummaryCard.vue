@@ -52,12 +52,12 @@ const totalProjectBudget = computed(() => {
       <!-- DOST Card -->
       <div class="kpi-card" :class="{ 'card-overrun': isDostOverrun }">
         <div class="kpi-header">
-          <span class="agency-tag tag-dost">DOST Grant</span>
+          <span class="agency-tag tag-dost">DOST grant</span>
           <span v-if="isDostOverrun" class="badge-warn">Overrun</span>
         </div>
         <div class="kpi-value">{{ formatPHP(sumDostAllotment) }}</div>
         <div class="kpi-subtext">
-          Approved Allotments / Cap: <b>{{ formatPHP(project.total_dost_budget) }}</b>
+          Ceiling: <b>{{ formatPHP(project.total_dost_budget) }}</b>
         </div>
       </div>
 
@@ -69,25 +69,25 @@ const totalProjectBudget = computed(() => {
         </div>
         <div class="kpi-value">{{ formatPHP(sumCituAllotment) }}</div>
         <div class="kpi-subtext">
-          Approved Allotments / Cap: <b>{{ formatPHP(project.total_citu_budget) }}</b>
+          Ceiling: <b>{{ formatPHP(project.total_citu_budget) }}</b>
         </div>
       </div>
 
       <!-- Overall Card -->
       <div class="kpi-card">
         <div class="kpi-header">
-          <span class="agency-tag tag-total">Total Funding</span>
+          <span class="agency-tag tag-total">Total funding</span>
         </div>
         <div class="kpi-value">{{ formatPHP(totalAllocated) }}</div>
         <div class="kpi-subtext">
-          Total Project Ceiling: <b>{{ formatPHP(totalProjectBudget) }}</b>
+          Total project ceiling: <b>{{ formatPHP(totalProjectBudget) }}</b>
         </div>
       </div>
     </div>
 
     <!-- Warning Banner for Adviser Confirmation -->
     <div v-if="warnings && warnings.length > 0" class="budget-warning-banner">
-      <div class="warn-title">&#9888; Budget Ceiling Advisory</div>
+      <div class="warn-title">Budget ceiling advisory</div>
       <ul>
         <li v-for="(warn, idx) in warnings" :key="idx">{{ warn }}</li>
       </ul>
@@ -100,27 +100,25 @@ const totalProjectBudget = computed(() => {
 
 <style scoped>
 .summary-card-wrapper {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--s5);
 }
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--s4);
 }
 .kpi-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 1.25rem;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--s4);
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  transition: border-color 0.15s;
+  gap: var(--s2);
 }
 .kpi-card.card-overrun {
-  border-color: #f59e0b;
-  background-color: #fffbeb;
+  border-color: var(--gold);
 }
 .kpi-header {
   display: flex;
@@ -128,53 +126,52 @@ const totalProjectBudget = computed(() => {
   align-items: center;
 }
 .agency-tag {
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: var(--fs-xs);
+  font-weight: 600;
   padding: 0.2rem 0.5rem;
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 .tag-dost {
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: var(--slate-tint);
+  color: var(--slate);
 }
 .tag-citu {
-  background: #fef2f2;
-  color: #800000;
+  background: var(--maroon-tint);
+  color: var(--maroon);
 }
 .tag-total {
-  background: #f1f5f9;
-  color: #334155;
+  background: var(--paper-warm);
+  color: var(--ink-2);
 }
 .badge-warn {
-  background: #f59e0b;
-  color: #ffffff;
-  font-size: 0.7rem;
-  font-weight: 800;
+  background: var(--warn-tint);
+  color: var(--warn);
+  font-size: var(--fs-xs);
+  font-weight: 600;
   padding: 0.1rem 0.4rem;
-  border-radius: 3px;
-  text-transform: uppercase;
+  border-radius: var(--radius);
 }
 .kpi-value {
-  font-size: 1.6rem;
-  font-weight: 800;
-  color: #0f172a;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 .kpi-subtext {
-  font-size: 0.8rem;
-  color: #64748b;
+  font-size: var(--fs-sm);
+  color: var(--muted);
 }
 .budget-warning-banner {
-  margin-top: 1rem;
-  background: #fffbeb;
-  border: 1px solid #fde68a;
-  border-left: 4px solid #f59e0b;
-  color: #92400e;
-  padding: 1rem;
-  border-radius: 6px;
-  font-size: 0.875rem;
+  margin-top: var(--s4);
+  background: var(--warn-tint);
+  border: 1px solid var(--warn);
+  color: var(--warn);
+  padding: var(--s4);
+  border-radius: var(--radius);
+  font-size: var(--fs-sm);
 }
 .warn-title {
-  font-weight: 700;
+  font-weight: 600;
   margin-bottom: 0.4rem;
 }
 .budget-warning-banner ul {
@@ -182,8 +179,6 @@ const totalProjectBudget = computed(() => {
   margin-bottom: 0.4rem;
 }
 .warn-note {
-  font-size: 0.75rem;
-  color: #b45309;
-  font-style: italic;
+  font-size: var(--fs-xs);
 }
 </style>

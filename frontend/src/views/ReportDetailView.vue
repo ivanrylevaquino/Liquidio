@@ -1,8 +1,9 @@
 <script setup>
 // Compiled DOST Form 3-A with line-item summary, CIT-U annex and export toolbar (UC-4.1).
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { apiJson, downloadFile } from '../services/api'
+import { useAuthStore } from '../stores/auth'
 import { formatPhp, formatDateTime } from '../utils/format'
 import '../components/charts/viz.css'
 import AIInsightsCard from '../components/AIInsightsCard.vue'
@@ -10,6 +11,8 @@ import BudgetUseBar from '../components/charts/BudgetUseBar.vue'
 import SegmentedShareBar from '../components/charts/SegmentedShareBar.vue'
 
 const route = useRoute()
+const authStore = useAuthStore()
+const canExport = computed(() => authStore.hasRole('ENCODER', 'APPROVER'))
 const report = ref(null)
 const error = ref('')
 const busy = ref('')
@@ -48,8 +51,8 @@ async function download(format) {
         </div>
         <div class="toolbar">
           <router-link :to="{ path: '/reports', query: { project: report.summary.project_id } }" class="btn">All reports</router-link>
-          <button type="button" class="btn btn-primary" :disabled="!!busy" @click="download('xlsx')">{{ busy === 'xlsx' ? 'Preparing…' : 'Download Excel' }}</button>
-          <button type="button" class="btn btn-primary" :disabled="!!busy" @click="download('pdf')">{{ busy === 'pdf' ? 'Preparing…' : 'Download PDF' }}</button>
+          <button v-if="canExport" type="button" class="btn btn-primary" :disabled="!!busy" @click="download('xlsx')">{{ busy === 'xlsx' ? 'Preparing…' : 'Download Excel' }}</button>
+          <button v-if="canExport" type="button" class="btn btn-primary" :disabled="!!busy" @click="download('pdf')">{{ busy === 'pdf' ? 'Preparing…' : 'Download PDF' }}</button>
         </div>
       </div>
 
@@ -140,7 +143,7 @@ async function download(format) {
         </table>
       </div>
 
-      <AIInsightsCard :report-id="report.summary.id" />
+      <AIInsightsCard v-if="canExport" :report-id="report.summary.id" />
     </template>
   </div>
 </template>

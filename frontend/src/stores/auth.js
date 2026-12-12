@@ -2,9 +2,9 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 
 export const ROLE_LABELS = {
-  ENCODER: 'Encoder (Project Office Staff)',
-  APPROVER: 'Approver (Project Head)',
-  ADMIN: 'Administrator'
+  ENCODER: 'Staff Encoder',
+  APPROVER: 'Project Head (Approver)',
+  ADMIN: 'System Administrator'
 }
 
 export const useAuthStore = defineStore('auth', () => {
@@ -18,11 +18,9 @@ export const useAuthStore = defineStore('auth', () => {
     return !!role.value && roles.includes(role.value)
   }
 
-  // UC-4.2 step 4: role-specific workspace
+  // UC-4.2 step 4: everyone starts on Home, which shows role-specific work
   function getHomeRoute() {
-    if (role.value === 'ENCODER') return '/expenses'
-    if (role.value === 'APPROVER') return '/approvals'
-    return '/projects'
+    return '/home'
   }
 
   async function login(username, password) {

@@ -32,10 +32,10 @@ function onSaved(data) {
   <div v-if="show" class="modal-backdrop" @click.self="emit('close')">
     <div class="modal" role="dialog" aria-modal="true" :aria-label="expense ? 'Edit expense' : 'Record manual expense'">
       <div class="modal-head">
-        <h3>{{ expense ? `Edit Expense #${expense.id}` : 'Record Manual Expense' }}</h3>
+        <h3>{{ expense ? `Edit expense #${expense.id}` : 'Record manual expense' }}</h3>
         <button type="button" class="icon-btn" @click="emit('close')" aria-label="Close">&times;</button>
       </div>
-      <div v-if="expense && expense.review_comment" class="alert alert-warn" style="margin-bottom: 0.8rem">
+      <div v-if="expense && expense.review_comment" class="alert alert-warn mb-md">
         <strong>Reviewer comment:</strong> {{ expense.review_comment }}
       </div>
       <ExpenseEditorForm
@@ -46,10 +46,14 @@ function onSaved(data) {
         :initial="initial"
         :expense-id="expense ? expense.id : null"
         :encoding-started-at="startedAt"
-        :submit-label="expense ? 'Save & Resubmit' : 'Save Expense'"
+        :submit-label="expense ? 'Save and resubmit' : 'Save expense'"
         @saved="onSaved"
         @cancel="emit('close')"
       />
     </div>
   </div>
 </template>
+
+<style scoped>
+.mb-md { margin-bottom: 0.8rem; }
+</style>

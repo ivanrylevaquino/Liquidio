@@ -3,6 +3,7 @@ import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore, ROLE_LABELS } from '../stores/auth'
 import { apiFetch } from '../services/api'
+import { formatDate } from '../utils/format'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -36,6 +37,8 @@ const userForm = ref({
   role: 'ENCODER'
 })
 const isAdmin = computed(() => authStore.hasRole('ADMIN'))
+// Short role names for this screen; the form hint explains what each role does
+const ROLE_SHORT = ROLE_LABELS
 
 const activeUserCount = computed(() => users.value.filter(u => u.is_active).length)
 
@@ -85,6 +88,7 @@ async function handleCreateProject() {
       total_citu_budget: '0.00'
     }
     await fetchProjects()
+    goToBudgetConfig(data.id)
   } catch (err) {
     errorMessage.value = err.message
   }
@@ -111,6 +115,30 @@ async function handleCreateUser() {
   }
 }
 
+const pendingRole = ref(null) // { user, role, el } awaiting confirmation
+
+function requestRoleChange(user, event) {
+  const el = event.target
+  if (el.value === user.role) return
+  if (pendingRole.value) cancelRoleChange()
+  pendingDeactivate.value = null
+  errorMessage.value = ''
+  successMessage.value = ''
+  pendingRole.value = { user, role: el.value, el }
+}
+
+function cancelRoleChange() {
+  if (pendingRole.value) pendingRole.value.el.value = pendingRole.value.user.role
+  pendingRole.value = null
+}
+
+async function confirmRoleChange() {
+  const { user, role, el } = pendingRole.value
+  pendingRole.value = null
+  const ok = await handleRoleChange(user, role)
+  if (!ok && el) el.value = user.role
+}
+
 async function handleRoleChange(user, role) {
   errorMessage.value = ''
   successMessage.value = ''
@@ -124,20 +152,33 @@ async function handleRoleChange(user, role) {
       throw new Error(data.detail || 'Failed to change role')
     }
     successMessage.value = `${data.username} is now ${ROLE_LABELS[data.role]}.`
+    await fetchUsers()
+    return true
   } catch (err) {
     errorMessage.value = err.message
+    await fetchUsers()
+    return false
   }
-  await fetchUsers()
 }
 
 async function handleDeactivateUser(user) {
   if (user.id === authStore.user?.id) {
-    alert('Cannot deactivate your own account.')
+    errorMessage.value = 'You cannot deactivate your own account.'
+    successMessage.value = ''
     return
   }
-  if (!confirm(`Are you sure you want to deactivate user '${user.username}'?`)) {
-    return
-  }
+  if (pendingRole.value) cancelRoleChange()
+  errorMessage.value = ''
+  successMessage.value = ''
+  pendingDeactivate.value = user
+}
+
+const pendingDeactivate = ref(null)
+
+async function confirmDeactivate() {
+  const user = pendingDeactivate.value
+  pendingDeactivate.value = null
+  if (!user) return
   errorMessage.value = ''
   successMessage.value = ''
   try {
@@ -175,11 +216,11 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="page-container">
-    <div class="page-header">
+  <div class="page">
+    <div class="page-head head-row">
       <div>
-        <h1 class="page-title">Management Console</h1>
-        <p class="page-subtitle">{{ isAdmin ? 'Configure research projects and institutional user accounts' : 'Research projects you can encode and report on' }}</p>
+        <h2>{{ isAdmin ? 'Projects & users' : 'Projects' }}</h2>
+        <p class="subtitle">{{ isAdmin ? 'DOST research projects, their budgets and who can sign in' : 'Research projects you can encode and report on' }}</p>
       </div>
 
       <div class="tab-controls">
@@ -202,56 +243,71 @@ onMounted(async () => {
     </div>
 
     <!-- Alert Banners -->
-    <div v-if="errorMessage" class="alert-banner alert-error">
-      <span>&#9888; {{ errorMessage }}</span>
+    <div v-if="errorMessage" class="alert alert-error">
+      <span>{{ errorMessage }}</span>
     </div>
-    <div v-if="successMessage" class="alert-banner alert-success">
-      <span>&#10004; {{ successMessage }}</span>
+    <div v-if="successMessage" class="alert alert-ok">
+      <span>{{ successMessage }}</span>
+    </div>
+
+    <div v-if="pendingRole" class="alert alert-warn" role="alertdialog" aria-label="Confirm role change">
+      <span>Change {{ pendingRole.user.username }} from {{ ROLE_SHORT[pendingRole.user.role] }} to {{ ROLE_SHORT[pendingRole.role] }}?</span>
+      <span class="confirm-actions">
+        <button type="button" class="btn btn-primary" @click="confirmRoleChange">Confirm</button>
+        <button type="button" class="btn" @click="cancelRoleChange">Cancel</button>
+      </span>
+    </div>
+    <div v-if="pendingDeactivate" class="alert alert-warn" role="alertdialog" aria-label="Confirm deactivation">
+      <span>Deactivate {{ pendingDeactivate.username }}? They won't be able to sign in, and the app can't turn the account back on.</span>
+      <span class="confirm-actions">
+        <button type="button" class="btn btn-danger" @click="confirmDeactivate">Deactivate</button>
+        <button type="button" class="btn" @click="pendingDeactivate = null">Cancel</button>
+      </span>
     </div>
 
     <!-- PROJECTS TAB -->
     <div v-if="activeTab === 'projects'" class="tab-content">
       <div class="section-actions">
-        <h2>Research Projects</h2>
-        <button v-if="isAdmin" @click="showProjectModal = !showProjectModal" class="btn-primary">
-          {{ showProjectModal ? 'Cancel' : '+ New Project' }}
+        <h3 class="section-title">Projects</h3>
+        <button v-if="isAdmin" @click="showProjectModal = !showProjectModal" class="btn btn-primary">
+          {{ showProjectModal ? 'Cancel' : 'New project' }}
         </button>
       </div>
 
       <!-- New Project Form Card -->
       <div v-if="showProjectModal && isAdmin" class="form-card">
-        <h3>Create New Project Profile</h3>
+        <h3>New project</h3>
         <form @submit.prevent="handleCreateProject" class="grid-form">
           <div class="form-group">
-            <label>Project Code *</label>
-            <input v-model="projectForm.project_code" placeholder="e.g. DOST-CITU-2026-01" required />
+            <label for="pf-code">Project code *</label>
+            <input id="pf-code" v-model="projectForm.project_code" placeholder="e.g. DOST-CITU-2026-01" required />
           </div>
           <div class="form-group">
-            <label>Funding Agency *</label>
-            <input v-model="projectForm.funding_agency" placeholder="DOST" required />
+            <label for="pf-agency">Funding agency *</label>
+            <input id="pf-agency" v-model="projectForm.funding_agency" placeholder="DOST" required />
           </div>
           <div class="form-group full-width">
-            <label>Project Title *</label>
-            <input v-model="projectForm.title" placeholder="Full research project title" required />
+            <label for="pf-title">Project title *</label>
+            <input id="pf-title" v-model="projectForm.title" placeholder="Full research project title" required />
           </div>
           <div class="form-group">
-            <label>Start Date *</label>
-            <input type="date" v-model="projectForm.start_date" required />
+            <label for="pf-start">Start date *</label>
+            <input id="pf-start" type="date" v-model="projectForm.start_date" required />
           </div>
           <div class="form-group">
-            <label>End Date *</label>
-            <input type="date" v-model="projectForm.end_date" required />
+            <label for="pf-end">End date *</label>
+            <input id="pf-end" type="date" v-model="projectForm.end_date" required />
           </div>
           <div class="form-group">
-            <label>Approved DOST Budget (PHP) *</label>
-            <input type="number" step="0.01" min="0" v-model="projectForm.total_dost_budget" required />
+            <label for="pf-dost">Approved DOST budget (PHP) *</label>
+            <input id="pf-dost" type="number" step="0.01" min="0" v-model="projectForm.total_dost_budget" required />
           </div>
           <div class="form-group">
-            <label>CIT-U Counterpart Budget (PHP) *</label>
-            <input type="number" step="0.01" min="0" v-model="projectForm.total_citu_budget" required />
+            <label for="pf-citu">CIT-U counterpart budget (PHP) *</label>
+            <input id="pf-citu" type="number" step="0.01" min="0" v-model="projectForm.total_citu_budget" required />
           </div>
           <div class="full-width form-actions">
-            <button type="submit" class="btn-primary">Save Project</button>
+            <button type="submit" class="btn btn-primary">Save project</button>
           </div>
         </form>
       </div>
@@ -261,11 +317,11 @@ onMounted(async () => {
         <table class="data-table" v-if="projects.length > 0">
           <thead>
             <tr>
-              <th>Project Code</th>
+              <th>Project code</th>
               <th>Title</th>
               <th>Timeline</th>
-              <th>DOST Budget</th>
-              <th>CIT-U Budget</th>
+              <th class="text-right">DOST budget (PHP)</th>
+              <th class="text-right">CIT-U budget (PHP)</th>
               <th class="text-center">Action</th>
             </tr>
           </thead>
@@ -273,19 +329,19 @@ onMounted(async () => {
             <tr v-for="p in projects" :key="p.id">
               <td><span class="code-badge">{{ p.project_code }}</span></td>
               <td class="font-bold">{{ p.title }}</td>
-              <td class="text-sm text-muted">{{ p.start_date }} &rarr; {{ p.end_date }}</td>
+              <td class="text-sm text-muted">{{ formatDate(p.start_date) }} – {{ formatDate(p.end_date) }}</td>
               <td class="text-right">{{ formatPHP(p.total_dost_budget) }}</td>
               <td class="text-right">{{ formatPHP(p.total_citu_budget) }}</td>
               <td class="text-center">
-                <button @click="goToBudgetConfig(p.id)" class="btn-lib" title="Configure Approved Line-Item Budget">
-                  Setup LIB &rarr;
+                <button @click="goToBudgetConfig(p.id)" class="btn-lib" title="Set the approved line-item budget">
+                  Set up budget
                 </button>
               </td>
             </tr>
           </tbody>
         </table>
         <div v-else class="empty-state">
-          <p>No projects registered yet. Click <b>+ New Project</b> to register your first project profile.</p>
+          <p>No projects registered yet. Click <b>New project</b> to add one.</p>
         </div>
       </div>
     </div>
@@ -293,41 +349,41 @@ onMounted(async () => {
     <!-- USERS TAB -->
     <div v-if="activeTab === 'users' && isAdmin" class="tab-content">
       <div class="section-actions">
-        <h2>Institutional Accounts</h2>
-        <button @click="showUserModal = !showUserModal" class="btn-primary">
-          {{ showUserModal ? 'Cancel' : '+ New User' }}
+        <h3 class="section-title">Users</h3>
+        <button @click="showUserModal = !showUserModal" class="btn btn-primary">
+          {{ showUserModal ? 'Cancel' : 'New user' }}
         </button>
       </div>
 
       <!-- New User Form Card -->
       <div v-if="showUserModal" class="form-card">
-        <h3>Create New User Account</h3>
-        <p class="form-hint">Encoders record expenses, Approvers (Project Head) review them and edit budgets, Administrators manage projects, users and rules. Minimum password length is 8 characters.</p>
+        <h3>New user account</h3>
+        <p class="form-hint">Staff Encoders record expenses and prepare Form 3-A, Project Heads (Approvers) review expenses and sign off reports, System Administrators manage projects, users, budgets and rules. Minimum password length is 8 characters.</p>
         <form @submit.prevent="handleCreateUser" class="grid-form">
           <div class="form-group">
-            <label>Username *</label>
-            <input v-model="userForm.username" placeholder="e.g. jdelacruz" required minlength="3" />
+            <label for="uf-username">Username *</label>
+            <input id="uf-username" v-model="userForm.username" placeholder="e.g. jdelacruz" required minlength="3" />
           </div>
           <div class="form-group">
-            <label>Full Name *</label>
-            <input v-model="userForm.full_name" placeholder="e.g. Juan Dela Cruz" required />
+            <label for="uf-fullname">Full name *</label>
+            <input id="uf-fullname" v-model="userForm.full_name" placeholder="e.g. Juan Dela Cruz" required />
           </div>
           <div class="form-group">
-            <label>Password (min 8 chars) *</label>
-            <input type="password" v-model="userForm.password" required minlength="8" />
+            <label for="uf-password">Password (min 8 chars) *</label>
+            <input id="uf-password" type="password" v-model="userForm.password" required minlength="8" />
           </div>
           <div class="form-group">
-            <label>Email (optional)</label>
-            <input type="email" v-model="userForm.email" placeholder="user@cit.edu" />
+            <label for="uf-email">Email (optional)</label>
+            <input id="uf-email" type="email" v-model="userForm.email" placeholder="user@cit.edu" />
           </div>
           <div class="form-group">
-            <label>Role *</label>
-            <select v-model="userForm.role" required>
-              <option v-for="(label, value) in ROLE_LABELS" :key="value" :value="value">{{ label }}</option>
+            <label for="uf-role">Role *</label>
+            <select id="uf-role" v-model="userForm.role" required>
+              <option v-for="(label, value) in ROLE_SHORT" :key="value" :value="value">{{ label }}</option>
             </select>
           </div>
           <div class="full-width form-actions">
-            <button type="submit" class="btn-primary">Create User Account</button>
+            <button type="submit" class="btn btn-primary">Create user</button>
           </div>
         </form>
       </div>
@@ -338,7 +394,7 @@ onMounted(async () => {
           <thead>
             <tr>
               <th>Username</th>
-              <th>Full Name</th>
+              <th>Full name</th>
               <th>Email</th>
               <th>Role</th>
               <th>Status</th>
@@ -352,12 +408,13 @@ onMounted(async () => {
               <td class="text-sm text-muted">{{ u.email || '—' }}</td>
               <td>
                 <select
+                  class="select select-sm"
                   :value="u.role"
                   :disabled="!u.is_active"
-                  @change="handleRoleChange(u, $event.target.value)"
+                  @change="requestRoleChange(u, $event)"
                   :aria-label="`Role of ${u.username}`"
                 >
-                  <option v-for="(label, value) in ROLE_LABELS" :key="value" :value="value">{{ value }}</option>
+                  <option v-for="(label, value) in ROLE_SHORT" :key="value" :value="value">{{ label }}</option>
                 </select>
               </td>
               <td>
@@ -386,217 +443,143 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.page-container {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-.page-header {
+.confirm-actions { display: flex; gap: var(--s2); margin-left: var(--s4); }
+.alert-warn { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s2); }
+.head-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 1rem;
-  border-bottom: 2px solid #e2e8f0;
-  padding-bottom: 1rem;
-}
-.page-title {
-  color: #800000;
-  font-size: 1.75rem;
-  font-weight: 800;
-}
-.page-subtitle {
-  color: #64748b;
-  font-size: 0.9rem;
+  gap: var(--s4);
 }
 .tab-controls {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--s2);
 }
 .tab-btn {
-  padding: 0.5rem 1rem;
-  font-size: 0.95rem;
-  font-weight: 600;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #475569;
-  border-radius: 6px;
+  min-height: 40px;
+  padding: 0.4rem 0.8rem;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
   cursor: pointer;
-  transition: all 0.15s;
+}
+.tab-btn:hover {
+  color: var(--maroon);
 }
 .tab-btn.active {
-  background: #800000;
-  color: #ffffff;
-  border-color: #800000;
+  color: var(--maroon);
+  border-bottom-color: var(--maroon);
+  font-weight: 600;
 }
 .section-actions {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1rem;
+  margin-bottom: var(--s4);
 }
-.section-actions h2 {
-  font-size: 1.25rem;
-  color: #1e293b;
-}
-.btn-primary {
-  background: #800000;
-  color: #ffffff;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
+.section-title {
+  font-size: var(--fs-md);
   font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.btn-primary:hover {
-  background: #990000;
+  color: var(--ink);
 }
 .btn-lib {
-  background: #f1f5f9;
-  color: #800000;
-  border: 1px solid #cbd5e1;
+  min-height: 40px;
+  background: var(--paper);
+  color: var(--maroon);
+  border: 1px solid var(--rule-strong);
   padding: 0.35rem 0.65rem;
-  border-radius: 4px;
-  font-size: 0.8rem;
-  font-weight: 700;
+  border-radius: var(--radius);
+  font-size: var(--fs-xs);
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s;
 }
 .btn-lib:hover {
-  background: #800000;
-  color: #ffffff;
-  border-color: #800000;
+  background: var(--maroon);
+  color: #fff;
+  border-color: var(--maroon);
 }
 .form-card {
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 1.5rem;
-  margin-bottom: 1.5rem;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: var(--s5);
+  margin-bottom: var(--s5);
 }
 .form-card h3 {
-  color: #800000;
-  margin-bottom: 0.5rem;
+  color: var(--ink);
+  margin-bottom: var(--s2);
 }
 .form-hint {
-  font-size: 0.85rem;
-  color: #64748b;
-  margin-bottom: 1rem;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  margin-bottom: var(--s4);
 }
 .grid-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 1rem;
+  gap: var(--s4);
 }
 .full-width {
   grid-column: 1 / -1;
 }
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-.form-group label {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #334155;
-}
 .form-group input {
   padding: 0.5rem 0.75rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 0.9rem;
-}
-.form-group input:focus {
-  border-color: #800000;
-  outline: none;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  font-size: var(--fs-sm);
 }
 .form-actions {
   display: flex;
   justify-content: flex-end;
-  margin-top: 0.5rem;
-}
-.card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-  overflow: hidden;
+  margin-top: var(--s2);
 }
 .table-container {
   overflow-x: auto;
 }
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: 0.9rem;
-}
-.data-table th, .data-table td {
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid #f1f5f9;
-}
-.data-table th {
-  background: #f8fafc;
-  color: #475569;
-  font-weight: 600;
-}
 .code-badge {
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: var(--paper-warm);
+  color: var(--ink-2);
   font-family: monospace;
   font-weight: 600;
   padding: 0.2rem 0.4rem;
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 .status-badge {
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: var(--fs-xs);
+  font-weight: 600;
   padding: 0.15rem 0.5rem;
-  border-radius: 12px;
+  border-radius: var(--radius);
 }
 .badge-active {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--ok-tint);
+  color: var(--ok);
 }
 .badge-inactive {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--bad-tint);
+  color: var(--bad);
 }
 .btn-danger-sm {
-  background: #fee2e2;
-  color: #b91c1c;
-  border: 1px solid #fca5a5;
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  font-size: 0.75rem;
+  min-height: 40px;
+  background: var(--paper);
+  color: var(--bad);
+  border: 1px solid var(--rule-strong);
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius);
+  font-size: var(--fs-xs);
   font-weight: 600;
   cursor: pointer;
 }
 .btn-danger-sm:hover:not(:disabled) {
-  background: #ef4444;
-  color: #ffffff;
+  background: var(--bad-tint);
+  border-color: var(--bad);
 }
+.select-sm { width: auto; min-height: 40px; padding: 0.35rem 0.6rem; font-size: var(--fs-sm); }
 .btn-danger-sm:disabled {
   opacity: 0.4;
   cursor: not-allowed;
-}
-.alert-banner {
-  padding: 0.75rem 1rem;
-  border-radius: 6px;
-  font-size: 0.9rem;
-}
-.alert-error {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
-}
-.alert-success {
-  background: #f0fdf4;
-  color: #15803d;
-  border: 1px solid #bbf7d0;
 }
 .font-bold {
   font-weight: 600;
@@ -611,11 +594,11 @@ onMounted(async () => {
   font-size: 0.8rem;
 }
 .text-muted {
-  color: #64748b;
+  color: var(--muted);
 }
 .empty-state {
-  padding: 2.5rem;
+  padding: var(--s6);
   text-align: center;
-  color: #64748b;
+  color: var(--muted);
 }
 </style>

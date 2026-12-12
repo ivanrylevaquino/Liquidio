@@ -86,34 +86,34 @@ function formatPHP(amount) {
 <template>
   <div class="table-card">
     <div class="table-header">
-      <h3>Approved Line-Item Budget Categories</h3>
+      <h3>Line items</h3>
       <button v-if="canEdit" @click="showNewRow = !showNewRow" class="btn-primary-sm" :disabled="isLoading">
-        {{ showNewRow ? 'Cancel' : '+ Add Line Item' }}
+        {{ showNewRow ? 'Cancel' : 'Add line item' }}
       </button>
     </div>
 
     <!-- Inline Add Form -->
     <div v-if="showNewRow && canEdit" class="new-row-container">
-      <h4>New Category Allotment</h4>
+      <h4>New line item</h4>
       <form @submit.prevent="handleAddNew" class="new-row-grid">
         <div class="input-col">
-          <label>Code (e.g. PS, MOOE, CO)</label>
-          <input v-model="newForm.item_code" placeholder="Code" required />
+          <label for="li-new-code">Code (e.g. PS, MOOE, CO)</label>
+          <input id="li-new-code" v-model="newForm.item_code" placeholder="Code" required />
         </div>
         <div class="input-col col-span-2">
-          <label>Category Description</label>
-          <input v-model="newForm.category_name" placeholder="Descriptive Name" required />
+          <label for="li-new-name">Category name</label>
+          <input id="li-new-name" v-model="newForm.category_name" placeholder="Descriptive name" required />
         </div>
         <div class="input-col">
-          <label>DOST Allotment (PHP)</label>
-          <input type="number" step="0.01" min="0" v-model="newForm.dost_allotment" required />
+          <label for="li-new-dost">DOST allotment (PHP)</label>
+          <input id="li-new-dost" type="number" step="0.01" min="0" v-model="newForm.dost_allotment" required />
         </div>
         <div class="input-col">
-          <label>CIT-U Allotment (PHP)</label>
-          <input type="number" step="0.01" min="0" v-model="newForm.citu_allotment" required />
+          <label for="li-new-citu">CIT-U allotment (PHP)</label>
+          <input id="li-new-citu" type="number" step="0.01" min="0" v-model="newForm.citu_allotment" required />
         </div>
         <div class="action-col">
-          <button type="submit" class="btn-save">Save Line Item</button>
+          <button type="submit" class="btn-save">Save line item</button>
         </div>
       </form>
     </div>
@@ -122,8 +122,8 @@ function formatPHP(amount) {
       <table class="budget-table">
         <thead>
           <tr>
-            <th>Item Code</th>
-            <th>Category Name</th>
+            <th>Item code</th>
+            <th>Category name</th>
             <th class="text-right">Approved DOST</th>
             <th class="text-right">Remaining DOST</th>
             <th class="text-right">Approved CIT-U</th>
@@ -150,17 +150,17 @@ function formatPHP(amount) {
             <!-- EDIT MODE -->
             <template v-else>
               <td>
-                <input v-model="editForm.item_code" class="edit-input-sm" required />
+                <input v-model="editForm.item_code" aria-label="Item code" class="edit-input-sm" required />
               </td>
               <td>
-                <input v-model="editForm.category_name" class="edit-input" required />
+                <input v-model="editForm.category_name" aria-label="Category name" class="edit-input" required />
               </td>
               <td class="text-right">
-                <input type="number" step="0.01" min="0" v-model="editForm.dost_allotment" class="edit-input-num" required />
+                <input type="number" step="0.01" min="0" v-model="editForm.dost_allotment" aria-label="Approved DOST allotment" class="edit-input-num" required />
               </td>
               <td class="text-right text-muted">{{ formatPHP(item.remaining_dost) }}</td>
               <td class="text-right">
-                <input type="number" step="0.01" min="0" v-model="editForm.citu_allotment" class="edit-input-num" required />
+                <input type="number" step="0.01" min="0" v-model="editForm.citu_allotment" aria-label="Approved CIT-U allotment" class="edit-input-num" required />
               </td>
               <td class="text-right text-muted">{{ formatPHP(item.remaining_citu) }}</td>
               <td class="text-center actions-cell">
@@ -171,7 +171,7 @@ function formatPHP(amount) {
           </tr>
           <tr v-if="items.length === 0">
             <td colspan="7" class="empty-cell">
-              No line items configured for this project yet. Click <b>+ Add Line Item</b> to set up allotments.
+              No line items configured for this project yet. Click <b>Add line item</b> to set up allotments.
             </td>
           </tr>
         </tbody>
@@ -182,10 +182,10 @@ function formatPHP(amount) {
 
 <style scoped>
 .table-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 .table-header {
@@ -193,34 +193,35 @@ function formatPHP(amount) {
   justify-content: space-between;
   align-items: center;
   padding: 1.25rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--rule);
 }
 .table-header h3 {
   font-size: 1.15rem;
-  color: #1e293b;
+  color: var(--ink);
   margin: 0;
 }
 .btn-primary-sm {
-  background: #800000;
-  color: #ffffff;
+  min-height: 40px;
+  background: var(--maroon);
+  color: var(--paper);
   border: none;
   padding: 0.45rem 0.85rem;
   font-size: 0.85rem;
   font-weight: 600;
-  border-radius: 6px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 .btn-primary-sm:hover {
-  background: #990000;
+  background: var(--maroon-hover);
 }
 .new-row-container {
-  background: #f8fafc;
-  border-bottom: 2px solid #e2e8f0;
+  background: var(--paper-warm);
+  border-bottom: 1px solid var(--rule);
   padding: 1rem 1.25rem;
 }
 .new-row-container h4 {
   font-size: 0.9rem;
-  color: #800000;
+  color: var(--maroon);
   margin-bottom: 0.75rem;
 }
 .new-row-grid {
@@ -240,26 +241,27 @@ function formatPHP(amount) {
 .input-col label {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #475569;
+  color: var(--ink-2);
 }
 .input-col input {
   padding: 0.45rem 0.65rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
   font-size: 0.85rem;
 }
 .btn-save {
-  background: #10b981;
-  color: #ffffff;
+  min-height: 40px;
+  background: var(--ok);
+  color: var(--paper);
   border: none;
   padding: 0.5rem 1rem;
   font-weight: 600;
-  border-radius: 4px;
+  border-radius: var(--radius);
   cursor: pointer;
   font-size: 0.85rem;
 }
 .btn-save:hover {
-  background: #059669;
+  background: var(--ok);
 }
 .table-responsive {
   overflow-x: auto;
@@ -272,25 +274,25 @@ function formatPHP(amount) {
 }
 .budget-table th, .budget-table td {
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--rule);
 }
 .budget-table th {
-  background: #f8fafc;
-  color: #475569;
+  background: var(--paper-warm);
+  color: var(--ink-2);
   font-weight: 600;
 }
 .code-tag {
-  background: #eff6ff;
-  color: #1e40af;
+  background: #E8EDF3;
+  color: #2F5D8A;
   font-family: monospace;
   font-weight: 700;
   padding: 0.2rem 0.4rem;
-  border-radius: 4px;
+  border-radius: var(--radius);
   font-size: 0.8rem;
 }
 .font-semibold {
   font-weight: 600;
-  color: #1e293b;
+  color: var(--ink);
 }
 .text-right {
   text-align: right;
@@ -299,52 +301,50 @@ function formatPHP(amount) {
   text-align: center;
 }
 .text-muted {
-  color: #94a3b8;
+  color: var(--muted);
 }
-.text-dost-rem {
-  color: #1e40af;
-  font-weight: 600;
-}
+.text-dost-rem,
 .text-citu-rem {
-  color: #991b1b;
+  color: var(--ink);
   font-weight: 600;
 }
 .btn-edit {
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
+  min-height: 40px;
+  background: var(--rule);
+  border: 1px solid var(--rule-strong);
   padding: 0.25rem 0.6rem;
-  border-radius: 4px;
+  border-radius: var(--radius);
   font-size: 0.75rem;
   font-weight: 600;
-  color: #334155;
+  color: var(--ink-2);
   cursor: pointer;
 }
 .btn-edit:hover {
-  background: #e2e8f0;
+  background: var(--rule);
 }
 .row-editing {
-  background-color: #fefce8;
+  background-color: var(--warn-tint);
 }
 .edit-input-sm {
   width: 60px;
   padding: 0.25rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
   font-size: 0.8rem;
 }
 .edit-input {
   width: 100%;
   padding: 0.25rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
   font-size: 0.85rem;
 }
 .edit-input-num {
   width: 100px;
   padding: 0.25rem;
   text-align: right;
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
   font-size: 0.85rem;
 }
 .actions-cell {
@@ -353,26 +353,28 @@ function formatPHP(amount) {
   justify-content: center;
 }
 .btn-save-sm {
-  background: #10b981;
+  min-height: 40px;
+  background: var(--ok);
   color: white;
   border: none;
   padding: 0.25rem 0.5rem;
-  border-radius: 4px;
+  border-radius: var(--radius);
   font-size: 0.75rem;
   cursor: pointer;
 }
 .btn-cancel-sm {
-  background: #64748b;
+  min-height: 40px;
+  background: var(--muted);
   color: white;
   border: none;
   padding: 0.25rem 0.5rem;
-  border-radius: 4px;
+  border-radius: var(--radius);
   font-size: 0.75rem;
   cursor: pointer;
 }
 .empty-cell {
   text-align: center;
   padding: 2.5rem;
-  color: #64748b;
+  color: var(--muted);
 }
 </style>

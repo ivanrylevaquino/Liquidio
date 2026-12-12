@@ -41,14 +41,15 @@ async function copy() {
 </script>
 
 <template>
-  <div v-if="enabled" class="card">
+  <div class="card">
     <div class="head">
       <h3>AI-written summary <span class="badge badge-muted">Optional</span></h3>
-      <button type="button" class="btn" :disabled="loading" @click="generate">{{ loading ? 'Writing…' : data ? 'Write again' : 'Write AI summary' }}</button>
+      <button type="button" class="btn" :disabled="loading" @click="generate">{{ loading ? 'Writing…' : data ? 'Write again' : enabled ? 'Write AI summary' : 'Write summary' }}</button>
     </div>
+    <p class="small muted">Optional. {{ enabled ? 'The report is complete without it.' : 'No AI key is set, so this summary is built from a template using the report figures.' }}</p>
     <div v-if="error" class="alert alert-error">{{ error }}</div>
     <div v-if="data" class="narrative">
-      <div class="toolbar" style="justify-content: space-between">
+      <div class="toolbar toolbar-split">
         <span class="badge" :class="data.source === 'template' ? 'badge-muted' : 'badge-info'">{{ data.source === 'template' ? 'Template summary (AI did not answer)' : 'AI-generated' }}</span>
         <button type="button" class="btn btn-sm" @click="copy">{{ copied ? 'Copied' : 'Copy text' }}</button>
       </div>
@@ -62,4 +63,5 @@ async function copy() {
 .head { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .head h3 { margin: 0; }
 .narrative { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 0.8rem; margin-top: 0.8rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9rem; }
+.toolbar-split { justify-content: space-between; }
 </style>

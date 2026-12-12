@@ -20,7 +20,8 @@ from backend.app.schemas.expense import ExpenseRead
 from backend.app.services.approval_service import ApprovalService
 
 router = APIRouter(tags=["Approvals & Activity Log"])
-reviewers = require_roles(ROLE_APPROVER, ROLE_ADMIN)
+reviewers = require_roles(ROLE_APPROVER)
+log_viewers = require_roles(ROLE_APPROVER, ROLE_ADMIN)
 
 
 @router.get("/api/approvals", response_model=ApprovalQueueResponse)
@@ -111,7 +112,7 @@ def activity_logs(
     q: str | None = None,
     skip: int = 0,
     limit: int = 50,
-    current_user: User = Depends(reviewers),
+    current_user: User = Depends(log_viewers),
     db: Session = Depends(get_db),
 ):
     """Searchable, filterable, read-only view of the append-only activity log (UC-4.3)."""

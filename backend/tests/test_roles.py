@@ -35,10 +35,10 @@ def test_approver_cannot_encode_or_manage_users(client, login, project_setup, pa
     body = payload(project["id"], [{"funding_source": "DOST_REIMBURSABLE", "line_item_id": items[0]["id"], "amount": "100.00"}], "100.00")
     assert client.post("/api/expenses", headers=appr, json=body).status_code == 403
     assert client.post("/api/users", headers=appr, json={"username": "u2", "full_name": "U", "password": "password123"}).status_code == 403
-    # Project Head may edit the line-item budget (UC-1.1 actor)
+    # Budget create/update is ADMIN only
     res = client.put(f"/api/projects/{project['id']}/line-items/{items[0]['id']}", headers=appr,
                      json={"dost_allotment": "12000.00", "citu_allotment": "5000.00"})
-    assert res.status_code == 200
+    assert res.status_code == 403
 
 
 def test_admin_creates_user_with_role_and_changes_it(client, login, db_session):

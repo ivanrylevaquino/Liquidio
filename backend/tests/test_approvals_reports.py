@@ -7,6 +7,7 @@ from openpyxl import load_workbook
 
 from backend.app.models.expense import Expense
 from backend.app.models.line_item_budget import LineItemBudget
+from backend.app.models.user import User
 from backend.app.repositories.activity_log_repository import ActivityLogRepository
 
 
@@ -26,6 +27,7 @@ def _team(login, project_setup):
 
 def test_queue_approve_and_self_approval_block(client, login, project_setup, payload, db_session):
     admin, enc, appr, project, (a, _b) = _team(login, project_setup)
+    enc_user = db_session.query(User).filter_by(username="enc1").one()
     exp = _encode(client, enc, payload, project["id"], [{"funding_source": "DOST_REIMBURSABLE", "line_item_id": a["id"], "amount": "500.00"}], "500.00")
 
     queue = client.get(f"/api/approvals?project_id={project['id']}", headers=appr).json()
@@ -35,9 +37,13 @@ def test_queue_approve_and_self_approval_block(client, login, project_setup, pay
     assert res.status_code == 200 and res.json()["status"] == "APPROVED"
     assert res.json()["approved_by_name"] == "Test Head1"
 
-    # An admin who encoded an expense cannot approve it
-    own = _encode(client, admin, payload, project["id"], [{"funding_source": "DOST_REIMBURSABLE", "line_item_id": a["id"], "amount": "10.00"}], "10.00", or_number="OR-9")
-    res = client.post(f"/api/expenses/{own['id']}/approve", headers=admin, json={})
+    # Admins cannot review at all (REQ-402 matrix: review is APPROVER only)
+    other = _encode(client, enc, payload, project["id"], [{"funding_source": "DOST_REIMBURSABLE", "line_item_id": a["id"], "amount": "10.00"}], "10.00", or_number="OR-9")
+    assert client.post(f"/api/expenses/{other['id']}/approve", headers=admin, json={}).status_code == 403
+    # A user later promoted to APPROVER still cannot approve an expense they encoded
+    enc_user.role = "APPROVER"
+    db_session.commit()
+    res = client.post(f"/api/expenses/{other['id']}/approve", headers=enc, json={})
     assert res.status_code == 403
 
 

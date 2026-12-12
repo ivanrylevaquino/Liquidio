@@ -1,24 +1,24 @@
 /* Chart tokens (reference palette: categorical slots 1-2, status, chrome). Light surface only: the app has no dark theme. */
 .viz-root {
-  --surface-1: #ffffff;
-  --text-primary: #191919;
-  --text-secondary: #666666;
-  --gridline: #e7e7e7;
-  --baseline: #c2c2c2;
-  --series-dost: #257de0;   /* slot 1 blue  */
-  --series-citu: #f47230;   /* slot 2 orange (below 3:1 on white: table view required) */
-  --status-good: #0aac23;
-  --status-warning: #fbb315;
-  --status-critical: #dc3c3d;
-  --meter-track-ok: #cce3fd;
-  --meter-track-warning: #fdecc4;
-  --meter-track-critical: #f6d3d3;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --surface-1: var(--paper);
+  --text-primary: var(--ink);
+  --text-secondary: var(--muted);
+  --gridline: var(--rule);
+  --baseline: var(--rule-strong);
+  --series-dost: #2F5D8A;   /* slot 1 blue  */
+  --series-citu: #800000;   /* slot 2 maroon */
+  --status-good: var(--ok);
+  --status-warning: var(--warn);
+  --status-critical: var(--bad);
+  --meter-track-ok: var(--ok-tint);
+  --meter-track-warning: var(--warn-tint);
+  --meter-track-critical: var(--bad-tint);
+  font-family: var(--font);
   color: var(--text-primary);
 }
 .viz-tooltip {
-  position: absolute; pointer-events: none; background: #fff; border: 1px solid rgba(11, 11, 11, 0.1);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); border-radius: 6px; padding: 0.45rem 0.6rem; font-size: 0.78rem;
+  position: absolute; pointer-events: none; background: #fff; border: 1px solid var(--rule-strong);
+  border-radius: var(--radius); padding: 0.45rem 0.6rem; font-size: 0.78rem;
   min-width: 150px; z-index: 5; color: var(--text-primary);
 }
 .viz-tooltip .tt-title { color: var(--text-secondary); margin-bottom: 0.2rem; }

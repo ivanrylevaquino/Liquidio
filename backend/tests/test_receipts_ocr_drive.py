@@ -101,17 +101,19 @@ def test_scan_without_ocr_engine_still_stores_receipt(client, login, project_set
 
 
 def test_scan_rejects_non_images(client, login, project_setup):
-    admin, _ = login("admin1")
+    admin, _ = login("admin1_setup")
+    enc, _ = login("admin1", "ENCODER")
     project, _ = project_setup(admin)
-    res = scan(client, admin, project["id"], data=b"MZ\x90\x00 not an image", name="evil.exe")
+    res = scan(client, enc, project["id"], data=b"MZ\x90\x00 not an image", name="evil.exe")
     assert res.status_code == 415
 
 
 def test_ocr_failure_falls_back_to_manual(client, login, project_setup, monkeypatch):
-    admin, _ = login("admin1")
+    admin, _ = login("admin1_setup")
+    enc, _ = login("admin1", "ENCODER")
     project, _ = project_setup(admin)
     monkeypatch.setattr(receipt_service, "get_ocr_engine", lambda: FakeEngine(fail=True))
-    data = scan(client, admin, project["id"]).json()
+    data = scan(client, enc, project["id"]).json()
     assert data["ocr_available"] is False and data["receipt"]["id"]
 
 
@@ -154,11 +156,12 @@ def test_scan_prefills_and_confirm_logs_corrections(client, login, project_setup
 
 
 def test_attach_photo_to_manual_expense(client, login, project_setup, payload):
-    admin, _ = login("admin1")
+    admin, _ = login("admin1_setup")
+    enc, _ = login("admin1", "ENCODER")
     project, (a, _b) = project_setup(admin)
-    exp = client.post("/api/expenses", headers=admin, json=payload(
+    exp = client.post("/api/expenses", headers=enc, json=payload(
         project["id"], [{"funding_source": "DOST_REIMBURSABLE", "line_item_id": a["id"], "amount": "99.00"}], "99.00")).json()["expense"]
-    res = client.post(f"/api/expenses/{exp['id']}/receipts", headers=admin, files={"file": ("r.png", png_bytes(), "image/png")})
+    res = client.post(f"/api/expenses/{exp['id']}/receipts", headers=enc, files={"file": ("r.png", png_bytes(), "image/png")})
     assert res.status_code == 201, res.text
     assert len(res.json()["expense"]["receipts"]) == 1
 
@@ -224,16 +227,17 @@ def test_drive_adapter_creates_project_folder_and_uploads(monkeypatch):
 def test_drive_mode_archives_confirmed_receipt_and_retries_failures(client, login, project_setup, payload, monkeypatch, db_session):
     _drive_settings(monkeypatch)
     monkeypatch.setattr(settings, "STORAGE_MODE", "drive")
-    admin, _ = login("admin1")
+    admin, _ = login("admin1_setup")
+    enc, _ = login("admin1", "ENCODER")
     project, (a, _b) = project_setup(admin)
 
     failing = FakeDrive(fail_upload=True)
     monkeypatch.setattr(receipt_service, "get_archive_adapter",
                         lambda: GoogleDriveStorageAdapter(client=httpx.Client(transport=httpx.MockTransport(failing))))
-    rid = scan(client, admin, project["id"]).json()["receipt"]["id"]
+    rid = scan(client, enc, project["id"]).json()["receipt"]["id"]
     body = payload(project["id"], [{"funding_source": "DOST_REIMBURSABLE", "line_item_id": a["id"], "amount": "50.00"}],
                    "50.00", receipt_image_id=rid)
-    res = client.post("/api/expenses", headers=admin, json=body)
+    res = client.post("/api/expenses", headers=enc, json=body)
     assert res.status_code == 201
     assert any("kept locally" in n for n in res.json()["notices"])
     assert res.json()["expense"]["receipts"][0]["storage_status"] == "PENDING_SYNC"
@@ -243,7 +247,7 @@ def test_drive_mode_archives_confirmed_receipt_and_retries_failures(client, logi
                         lambda: GoogleDriveStorageAdapter(client=httpx.Client(transport=httpx.MockTransport(working))))
     sync = client.post("/api/receipts/sync", headers=admin)
     assert sync.status_code == 200 and sync.json()["archived"] == 1 and sync.json()["still_pending"] == 0
-    receipt = client.get(f"/api/receipts/{rid}", headers=admin).json()
+    receipt = client.get(f"/api/receipts/{rid}", headers=enc).json()
     assert receipt["storage_status"] == "DRIVE" and receipt["gdrive_file_id"] == "file1"
 
 
@@ -272,37 +276,38 @@ def test_drive_mode_archives_at_scan_time_and_marks_lost_files(client, login, pr
     import os
     _drive_settings(monkeypatch)
     monkeypatch.setattr(settings, "STORAGE_MODE", "drive")
-    admin, _ = login("admin1")
+    admin, _ = login("admin1_setup")
+    enc, _ = login("admin1", "ENCODER")
     project, (a, _b) = project_setup(admin)
     drive = FakeDrive()
     monkeypatch.setattr(receipt_service, "get_archive_adapter",
                         lambda: GoogleDriveStorageAdapter(client=httpx.Client(transport=httpx.MockTransport(drive))))
 
-    scanned = scan(client, admin, project["id"]).json()
+    scanned = scan(client, enc, project["id"]).json()
     assert scanned["receipt"]["storage_status"] == "DRIVE" and scanned["receipt"]["gdrive_file_id"] == "file1"
     body = payload(project["id"], [{"funding_source": "DOST_REIMBURSABLE", "line_item_id": a["id"], "amount": "75.00"}],
                    "75.00", receipt_image_id=scanned["receipt"]["id"])
-    assert client.post("/api/expenses", headers=admin, json=body).status_code == 201
+    assert client.post("/api/expenses", headers=enc, json=body).status_code == 201
     assert len(drive.files) == 1  # not uploaded a second time on confirm
 
     # Local copy deleted (server restart) and Drive unreachable: the file can still be served from Drive
     from backend.app.models.receipt_image import ReceiptImage
     rec = db_session.get(ReceiptImage, scanned["receipt"]["id"])
     os.remove(rec.local_path)
-    img = client.get(f"/api/receipts/{rec.id}/file", headers=admin)
+    img = client.get(f"/api/receipts/{rec.id}/file", headers=enc)
     assert img.status_code == 200 and img.content == b"bytes-from-drive"
 
     # A scan whose local copy vanished before any successful upload is marked MISSING, not retried forever
     failing = FakeDrive(fail_upload=True)
     monkeypatch.setattr(receipt_service, "get_archive_adapter",
                         lambda: GoogleDriveStorageAdapter(client=httpx.Client(transport=httpx.MockTransport(failing))))
-    lost = scan(client, admin, project["id"]).json()["receipt"]
+    lost = scan(client, enc, project["id"]).json()["receipt"]
     assert lost["storage_status"] == "PENDING_SYNC"
     db_session.expire_all()
     os.remove(db_session.get(ReceiptImage, lost["id"]).local_path)
     body2 = payload(project["id"], [{"funding_source": "DOST_REIMBURSABLE", "line_item_id": a["id"], "amount": "80.00"}],
                     "80.00", receipt_image_id=lost["id"], or_number="OR-LOST")
-    res = client.post("/api/expenses", headers=admin, json=body2)
+    res = client.post("/api/expenses", headers=enc, json=body2)
     assert res.status_code == 201
     assert res.json()["expense"]["receipts"][0]["storage_status"] == "MISSING"
     assert any("attach the photo again" in n for n in res.json()["notices"])

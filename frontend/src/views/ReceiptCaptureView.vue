@@ -124,7 +124,7 @@ function cancel() {
   <div class="page">
     <div class="page-head">
       <div>
-        <h2>Scan Receipt</h2>
+        <h2>Scan receipt</h2>
         <p class="subtitle">Photograph or upload a receipt. OCR fills in the fields; check them against the image and confirm.</p>
       </div>
       <div class="toolbar">
@@ -164,8 +164,8 @@ function cancel() {
       <template v-else>
         <p><strong>Drop a receipt photo or PDF here</strong></p>
         <p class="small muted">JPEG, PNG, WEBP or PDF, up to {{ capabilities?.max_upload_mb || 10 }} MB</p>
-        <div class="toolbar" style="justify-content: center">
-          <button type="button" class="btn btn-primary" :disabled="!projectId || !lineItems.length" @click="cameraInput.click()">📷 Take photo</button>
+        <div class="toolbar toolbar-center">
+          <button type="button" class="btn btn-primary" :disabled="!projectId || !lineItems.length" @click="cameraInput.click()">Take photo</button>
           <button type="button" class="btn" :disabled="!projectId || !lineItems.length" @click="fileInput.click()">Choose file</button>
         </div>
         <p v-if="projectId && !lineItems.length" class="small muted">This project has no line items yet.</p>
@@ -184,7 +184,7 @@ function cancel() {
       </div>
       <div class="card">
         <h3>Confirm receipt details</h3>
-        <div v-for="(m, i) in scan.messages" :key="i" class="alert" :class="scan.low_confidence ? 'alert-warn' : 'alert-info'" style="margin-bottom: 0.6rem">{{ m }}</div>
+        <div v-for="(m, i) in scan.messages" :key="i" class="alert mb-md" :class="scan.low_confidence ? 'alert-warn' : 'alert-info'">{{ m }}</div>
         <ExpenseEditorForm
           :project-id="projectId"
           :project="project"
@@ -193,7 +193,7 @@ function cancel() {
           :confidence="confidence"
           :receipt-image-id="scan.receipt.id"
           :encoding-started-at="startedAt"
-          submit-label="Confirm & Save"
+          submit-label="Confirm and save"
           @saved="onSaved"
           @cancel="cancel"
         />
@@ -211,5 +211,11 @@ function cancel() {
 .review { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 1rem; align-items: start; }
 .raw { margin-top: 0.6rem; }
 .raw pre { white-space: pre-wrap; font-size: 0.75rem; background: #f8fafc; padding: 0.5rem; border-radius: 6px; max-height: 220px; overflow: auto; }
-@media (max-width: 900px) { .review { grid-template-columns: 1fr; } }
+@media (max-width: 900px) {
+  .review { grid-template-columns: 1fr; }
+  /* keep the form reachable: viewer height is an inline style, so override it */
+  .review :deep(.viewer-stage) { height: 45vh !important; max-height: 45vh; }
+}
+.toolbar-center { justify-content: center; }
+.mb-md { margin-bottom: 0.6rem; }
 </style>

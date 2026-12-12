@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { apiFetch, apiJson } from '../services/api'
 import { prepareReceiptUpload } from '../utils/image'
 import { useAuthStore } from '../stores/auth'
-import { formatPhp, FUNDING_LABELS, STATUS_LABELS } from '../utils/format'
+import { formatPhp, formatDate, FUNDING_LABELS, STATUS_LABELS } from '../utils/format'
 import ManualExpenseModal from '../components/ManualExpenseModal.vue'
 import ExpenseValidationBanner from '../components/ExpenseValidationBanner.vue'
 import ExpenseDetailDrawer from '../components/ExpenseDetailDrawer.vue'
@@ -30,9 +30,10 @@ const errorMessage = ref('')
 const attachInput = ref(null)
 const attachFor = ref(null)
 
-const canEncode = computed(() => authStore.hasRole('ENCODER', 'ADMIN'))
+const canEncode = computed(() => authStore.hasRole('ENCODER'))
 const selectedProject = computed(() => projects.value.find(p => p.id === selectedProjectId.value) || null)
 const returnedCount = computed(() => expenses.value.filter(e => e.status === 'RETURNED').length)
+const listTotal = computed(() => expenses.value.reduce((sum, e) => sum + Number(e.total_amount || 0), 0))
 
 async function fetchProjects() {
   try {
@@ -124,7 +125,11 @@ function fundingText(exp) {
   return exp.splits.map(s => `${s.funding_source === 'DOST_REIMBURSABLE' ? 'DOST' : s.funding_source === 'CITU_COUNTERPART' ? 'CIT-U' : 'Personal'} ₱${formatPhp(s.allocated_amount)}`).join(' · ')
 }
 
-onMounted(fetchProjects)
+onMounted(() => {
+  const wantedStatus = String(route.query.status || '')
+  if (Object.keys(STATUS_LABELS).includes(wantedStatus)) statusFilter.value = wantedStatus
+  fetchProjects()
+})
 </script>
 
 <template>
@@ -139,8 +144,8 @@ onMounted(fetchProjects)
           <option v-for="proj in projects" :key="proj.id" :value="proj.id">{{ proj.project_code }} — {{ proj.title }}</option>
         </select>
         <template v-if="canEncode">
-          <button type="button" class="btn btn-primary" @click="goScan" :disabled="!selectedProjectId || lineItems.length === 0">📷 Scan / Upload Receipt</button>
-          <button type="button" class="btn" @click="openManual" :disabled="!selectedProjectId || lineItems.length === 0">+ Manual Entry</button>
+          <button type="button" class="btn btn-primary" @click="goScan" :disabled="!selectedProjectId || lineItems.length === 0">Scan receipt</button>
+          <button type="button" class="btn" @click="openManual" :disabled="!selectedProjectId || lineItems.length === 0">Manual entry</button>
         </template>
       </div>
     </div>
@@ -149,8 +154,9 @@ onMounted(fetchProjects)
     <div v-if="selectedProjectId && lineItems.length === 0 && !isLoading" class="alert alert-warn">
       This project has no line-item budgets yet. Configure line-item budgets before encoding expenses.
     </div>
-    <div v-if="returnedCount && !statusFilter" class="alert alert-warn">
-      {{ returnedCount }} expense(s) were returned by the approver. Open them to see the comment and resubmit.
+    <div v-if="canEncode && returnedCount && !statusFilter" class="alert alert-warn returned-alert">
+      <span>{{ returnedCount }} {{ returnedCount === 1 ? 'expense was' : 'expenses were' }} returned by the approver. Open each one to read the comment, fix it and resubmit.</span>
+      <button type="button" class="btn btn-sm" @click="statusFilter = 'RETURNED'">Show {{ returnedCount }} returned</button>
     </div>
 
     <ExpenseValidationBanner
@@ -169,48 +175,66 @@ onMounted(fetchProjects)
         </div>
       </div>
       <div v-if="isLoading && expenses.length === 0" class="empty">Loading expenses…</div>
-      <div v-else-if="expenses.length === 0" class="empty">No expenses here yet.</div>
+      <div v-else-if="expenses.length === 0" class="empty">
+        <template v-if="statusFilter">No {{ STATUS_LABELS[statusFilter].toLowerCase() }} expenses in {{ selectedProject?.project_code }}.</template>
+        <template v-else>
+          <p>No receipts recorded for {{ selectedProject?.project_code || 'this project' }} yet.</p>
+          <button v-if="canEncode && lineItems.length" type="button" class="btn btn-primary" @click="goScan">Scan your first receipt</button>
+        </template>
+      </div>
       <div v-else class="table-wrap" :style="{ opacity: isLoading ? 0.6 : 1 }">
         <table class="data-table">
           <thead>
             <tr>
               <th>Date</th>
-              <th>OR / Invoice</th>
+              <th class="hide-sm">OR / Invoice</th>
               <th>Vendor</th>
-              <th>Particulars</th>
-              <th>Funding</th>
+              <th class="hide-sm">Particulars</th>
+              <th class="hide-sm">Funding</th>
               <th class="num">Amount (PHP)</th>
-              <th>Receipt</th>
-              <th>Compliance</th>
+              <th class="hide-sm">Receipt</th>
+              <th class="hide-sm">Compliance</th>
               <th>Status</th>
-              <th></th>
+              <th class="hide-sm"></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="exp in expenses" :key="exp.id" class="clickable" @click="detailId = exp.id">
-              <td>{{ exp.expense_date }}</td>
-              <td>{{ exp.or_number || '—' }}</td>
+            <tr v-for="exp in expenses" :key="exp.id" class="clickable" tabindex="0" @click="detailId = exp.id" @keydown.enter.self="detailId = exp.id">
+              <td class="nowrap">{{ formatDate(exp.expense_date) }}</td>
+              <td class="hide-sm">{{ exp.or_number || '—' }}</td>
               <td>{{ exp.vendor_name || '(blank)' }}</td>
-              <td class="small">{{ exp.description || '—' }}</td>
-              <td class="small">{{ fundingText(exp) }}</td>
+              <td class="small hide-sm">{{ exp.description || '—' }}</td>
+              <td class="small hide-sm">{{ fundingText(exp) }}</td>
               <td class="num">{{ formatPhp(exp.total_amount) }}</td>
-              <td @click.stop>
+              <td class="hide-sm" @click.stop>
                 <DriveLinkBadge v-if="exp.receipts.length" :url="liveReceipt(exp)?.gdrive_view_url" :status="(liveReceipt(exp) || exp.receipts[0]).storage_status" />
-                <button v-if="canEncode && !liveReceipt(exp) && !['LIQUIDATED', 'REJECTED'].includes(exp.status)" type="button" class="btn btn-sm" @click="pickPhoto(exp)">Attach photo</button>
+                <button v-if="canEncode && !liveReceipt(exp) && ['PENDING_REVIEW', 'RETURNED'].includes(exp.status) && exp.encoded_by_id === authStore.user?.id" type="button" class="btn btn-sm" @click="pickPhoto(exp)">Attach photo</button>
                 <span v-else-if="!exp.receipts.length" class="muted small">None</span>
               </td>
-              <td>
+              <td class="hide-sm">
                 <span class="badge" :class="exp.is_valid_receipt ? 'badge-ok' : 'badge-flag'">{{ exp.is_valid_receipt ? 'Compliant' : 'Flagged' }}</span>
               </td>
-              <td><span class="badge" :class="`status-${exp.status}`">{{ STATUS_LABELS[exp.status] }}</span></td>
-              <td @click.stop>
+              <td>
+                <span class="badge" :class="`status-${exp.status}`">{{ STATUS_LABELS[exp.status] }}</span>
+                <span v-if="!exp.is_valid_receipt" class="badge badge-flag flag-sm">Flagged</span>
+              </td>
+              <td class="hide-sm" @click.stop>
                 <button
-                  v-if="canEncode && ['PENDING_REVIEW', 'RETURNED'].includes(exp.status) && (exp.encoded_by_id === authStore.user?.id || authStore.hasRole('ADMIN'))"
+                  v-if="canEncode && ['PENDING_REVIEW', 'RETURNED'].includes(exp.status) && exp.encoded_by_id === authStore.user?.id"
                   type="button" class="btn btn-sm" @click="openEdit(exp)"
                 >Edit</button>
               </td>
             </tr>
           </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="5" class="hide-sm">{{ expenses.length }} {{ expenses.length === 1 ? 'expense' : 'expenses' }}{{ statusFilter ? ` · ${STATUS_LABELS[statusFilter].toLowerCase()}` : '' }}</td>
+              <td colspan="2" class="show-sm">{{ expenses.length }} {{ expenses.length === 1 ? 'expense' : 'expenses' }}</td>
+              <td class="num">₱{{ formatPhp(listTotal) }}</td>
+              <td colspan="4" class="hide-sm"></td>
+              <td colspan="1" class="show-sm"></td>
+            </tr>
+          </tfoot>
         </table>
       </div>
     </div>
@@ -239,4 +263,18 @@ onMounted(fetchProjects)
 <style scoped>
 .list-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.75rem; }
 .list-head h3 { margin: 0; }
+.returned-alert { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.nowrap { white-space: nowrap; }
+tfoot td { padding: 10px 12px; border-top: 1px solid var(--rule-strong); font-weight: 600; font-size: var(--fs-sm); }
+.show-sm, .flag-sm { display: none; }
+@media (max-width: 640px) {
+  .hide-sm { display: none; }
+  .show-sm { display: table-cell; }
+  .flag-sm { display: inline-block; margin-top: 4px; }
+  .card:has(table) { padding-left: var(--s3); padding-right: var(--s3); }
+  table th, table td { padding-left: 6px; padding-right: 6px; }
+  table th, table td.nowrap:not(.num) { white-space: normal; }
+  table .badge { white-space: normal; text-align: center; }
+}
+.empty p { margin: 0 0 var(--s3); }
 </style>

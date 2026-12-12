@@ -30,7 +30,7 @@ async def scan_receipt(
     request: Request,
     project_id: int = Form(...),
     file: UploadFile = File(...),
-    current_user: User = Depends(require_roles(ROLE_ENCODER, ROLE_ADMIN)),
+    current_user: User = Depends(require_roles(ROLE_ENCODER)),
     db: Session = Depends(get_db),
 ):
     """

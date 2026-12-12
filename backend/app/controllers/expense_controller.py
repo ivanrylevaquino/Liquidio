@@ -22,7 +22,7 @@ from backend.app.services.expense_service import ExpenseService
 
 router = APIRouter(tags=["Expenses"])
 
-encoders = require_roles(ROLE_ENCODER, ROLE_ADMIN)
+encoders = require_roles(ROLE_ENCODER)
 
 
 @router.post("/api/expenses", response_model=ManualExpenseResponse, status_code=201)

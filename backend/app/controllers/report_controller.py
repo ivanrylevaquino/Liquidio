@@ -6,7 +6,7 @@ from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
-from backend.app.core.dependencies import get_current_user, client_ip_of
+from backend.app.core.dependencies import get_current_user, require_roles, client_ip_of, ROLE_ENCODER, ROLE_APPROVER
 from backend.app.models.user import User
 from backend.app.schemas.insights import InsightsResponse
 from backend.app.schemas.report import (
@@ -19,6 +19,9 @@ from backend.app.services.insights_service import InsightsService
 from backend.app.services.report_service import ReportService
 
 router = APIRouter(tags=["Liquidation Reports"])
+
+# Form 3-A generation/export/insights: ENCODER and APPROVER only (ADMIN gets 403).
+form_3a_users = require_roles(ROLE_ENCODER, ROLE_APPROVER)
 
 
 @router.get("/api/projects/{project_id}/reports/eligible", response_model=EligibleExpensesResponse)
@@ -38,7 +41,7 @@ def generate_report(
     project_id: int,
     body: ReportGenerateRequest,
     request: Request,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(form_3a_users),
     db: Session = Depends(get_db),
 ):
     """UC-4.1: compile DOST Form 3-A from the ticked expenses (with CIT-U annex) and save the report."""
@@ -62,7 +65,7 @@ def export_report(
     report_id: int,
     request: Request,
     format: str = "xlsx",
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(form_3a_users),
     db: Session = Depends(get_db),
 ):
     """Download the report as .xlsx or .pdf with Google Drive receipt links. Logged as REPORT_EXPORTED (KPI K1)."""
@@ -74,7 +77,7 @@ def export_report(
 def report_insights(
     report_id: int,
     request: Request,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(form_3a_users),
     db: Session = Depends(get_db),
 ):
     """

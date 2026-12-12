@@ -21,6 +21,7 @@ const routes = [
   // Public: linked from the login page and the Google OAuth consent screen
   { path: '/privacy', name: 'Privacy', component: () => import('../views/PrivacyView.vue') },
   { path: '/terms', name: 'Terms', component: () => import('../views/TermsView.vue') },
+  { path: '/home', name: 'Start', component: () => import('../views/HomeView.vue'), meta: { requiresAuth: true, roles: ALL } },
   { path: '/projects', name: 'Projects', component: ProjectUserView, meta: { requiresAuth: true, roles: ALL } },
   { path: '/budgets', name: 'Budgets', component: BudgetConfigView, meta: { requiresAuth: true, roles: ALL } },
   { path: '/projects/:id/budget', name: 'ProjectBudget', component: BudgetConfigView, meta: { requiresAuth: true, roles: ALL } },
@@ -29,13 +30,13 @@ const routes = [
     path: '/expenses/scan',
     name: 'ScanReceipt',
     component: () => import('../views/ReceiptCaptureView.vue'),
-    meta: { requiresAuth: true, roles: ['ENCODER', 'ADMIN'] }
+    meta: { requiresAuth: true, roles: ['ENCODER'] }
   },
   {
     path: '/approvals',
     name: 'Approvals',
     component: () => import('../views/ApprovalQueueView.vue'),
-    meta: { requiresAuth: true, roles: REVIEWERS }
+    meta: { requiresAuth: true, roles: ['APPROVER'] }
   },
   {
     path: '/activity-log',
@@ -71,7 +72,7 @@ const routes = [
     path: '/evaluation',
     name: 'Evaluation',
     component: () => import('../views/EvaluationView.vue'),
-    meta: { requiresAuth: true, roles: REVIEWERS }
+    meta: { requiresAuth: true, roles: ALL }
   },
   {
     path: '/survey',

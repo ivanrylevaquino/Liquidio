@@ -62,19 +62,21 @@ def test_rule_crud_admin_only(client, login, db_session):
 
 
 def test_split_must_sum_to_total(client, login, project_setup, payload):
-    admin, _ = login("admin1")
+    admin, _ = login("admin1_setup")
+    enc, _ = login("admin1", "ENCODER")
     project, items = project_setup(admin)
     body = payload(project["id"], [
         {"funding_source": "DOST_REIMBURSABLE", "line_item_id": items[0]["id"], "amount": "600.00"},
         {"funding_source": "CITU_COUNTERPART", "line_item_id": items[0]["id"], "amount": "300.00"},
     ], "1000.00")
-    res = client.post("/api/expenses", headers=admin, json=body)
+    res = client.post("/api/expenses", headers=enc, json=body)
     assert res.status_code == 400
     assert "must sum exactly" in res.json()["detail"] and "unallocated PHP 100.00" in res.json()["detail"]
 
 
 def test_split_across_sources_items_and_personal_portion(client, login, project_setup, payload, db_session):
-    admin, user = login("enc_admin")
+    admin, _ = login("enc_admin_setup")
+    enc, user = login("enc_admin", "ENCODER")
     project, (a, b) = project_setup(admin)
     body = payload(project["id"], [
         {"funding_source": "DOST_REIMBURSABLE", "line_item_id": b["id"], "amount": "3000.00"},
@@ -82,7 +84,7 @@ def test_split_across_sources_items_and_personal_portion(client, login, project_
         {"funding_source": "CITU_COUNTERPART", "line_item_id": b["id"], "amount": "800.00"},
         {"funding_source": "NON_REIMBURSABLE", "amount": "200.00"},
     ], "5000.00", description="Field travel fare and meals")
-    res = client.post("/api/expenses", headers=admin, json=body)
+    res = client.post("/api/expenses", headers=enc, json=body)
     assert res.status_code == 201, res.text
     exp = res.json()["expense"]
     assert exp["funding_source"] == "SPLIT"
@@ -101,24 +103,26 @@ def test_split_across_sources_items_and_personal_portion(client, login, project_
 
 
 def test_claimable_portion_needs_line_item(client, login, project_setup, payload):
-    admin, _ = login("admin1")
+    admin, _ = login("admin1_setup")
+    enc, _ = login("admin1", "ENCODER")
     project, _ = project_setup(admin)
-    res = client.post("/api/expenses", headers=admin, json=payload(
+    res = client.post("/api/expenses", headers=enc, json=payload(
         project["id"], [{"funding_source": "DOST_REIMBURSABLE", "amount": "100.00"}], "100.00"))
     assert res.status_code == 400 and "line item" in res.json()["detail"]
 
 
 def test_override_against_rule_requires_justification(client, login, project_setup, payload, db_session):
-    admin, _ = login("admin1")
+    admin, _ = login("admin1_setup")
+    enc, _ = login("admin1", "ENCODER")
     project, (a, _b) = project_setup(admin)
     _rule(db_session, "electricity", "CITU_COUNTERPART", 10)
     splits = [{"funding_source": "DOST_REIMBURSABLE", "line_item_id": a["id"], "amount": "1500.00"}]
     body = payload(project["id"], splits, "1500.00", vendor_name="VECO", description="Electricity for the lab")
-    res = client.post("/api/expenses", headers=admin, json=body)
+    res = client.post("/api/expenses", headers=enc, json=body)
     assert res.status_code == 400 and "Justification is required" in res.json()["detail"]
 
     body["override_reason"] = "Dedicated meter for the DOST-funded equipment only"
-    res = client.post("/api/expenses", headers=admin, json=body)
+    res = client.post("/api/expenses", headers=enc, json=body)
     assert res.status_code == 201, res.text
     exp = res.json()["expense"]
     assert exp["suggested_funding_source"] == "CITU_COUNTERPART"
@@ -129,10 +133,11 @@ def test_override_against_rule_requires_justification(client, login, project_set
 
 
 def test_no_rule_match_needs_no_justification(client, login, project_setup, payload):
-    admin, _ = login("admin1")
+    admin, _ = login("admin1_setup")
+    enc, _ = login("admin1", "ENCODER")
     project, (a, _b) = project_setup(admin)
     body = payload(project["id"], [{"funding_source": "CITU_COUNTERPART", "line_item_id": a["id"], "amount": "100.00"}], "100.00")
-    res = client.post("/api/expenses", headers=admin, json=body)
+    res = client.post("/api/expenses", headers=enc, json=body)
     assert res.status_code == 201
     assert res.json()["expense"]["splits"][0]["is_overridden"] is False
 
@@ -146,11 +151,12 @@ def test_payor_is_read_from_name():
 
 
 def test_personal_payor_name_flags_receipt_even_if_declared_institution(client, login, project_setup, payload):
-    admin, _ = login("admin1")
+    admin, _ = login("admin1_setup")
+    enc, _ = login("admin1", "ENCODER")
     project, (a, _b) = project_setup(admin)
     body = payload(project["id"], [{"funding_source": "DOST_REIMBURSABLE", "line_item_id": a["id"], "amount": "250.00"}],
                    "250.00", payor_name="Maria Santos", payor_type="INSTITUTION")
-    res = client.post("/api/expenses", headers=admin, json=body)
+    res = client.post("/api/expenses", headers=enc, json=body)
     data = res.json()
     assert data["expense"]["payor_type"] == "PERSONAL"
     assert data["validation"]["is_valid_receipt"] is False
@@ -158,11 +164,12 @@ def test_personal_payor_name_flags_receipt_even_if_declared_institution(client, 
 
 
 def test_duplicate_or_number_warns(client, login, project_setup, payload):
-    admin, _ = login("admin1")
+    admin, _ = login("admin1_setup")
+    enc, _ = login("admin1", "ENCODER")
     project, (a, _b) = project_setup(admin)
     body = payload(project["id"], [{"funding_source": "DOST_REIMBURSABLE", "line_item_id": a["id"], "amount": "100.00"}], "100.00")
-    first = client.post("/api/expenses", headers=admin, json=body).json()
-    second = client.post("/api/expenses", headers=admin, json=body).json()
+    first = client.post("/api/expenses", headers=enc, json=body).json()
+    second = client.post("/api/expenses", headers=enc, json=body).json()
     assert not any("duplicate" in w.lower() for w in first["validation"]["warnings"])
     assert any(f"#{first['expense']['id']}" in w for w in second["validation"]["warnings"])
 
@@ -193,7 +200,8 @@ def test_edit_returned_expense_replaces_splits_and_balances(client, login, proje
 
 
 def test_accepting_the_suggested_budget_split_is_not_an_override(client, login, project_setup, payload, db_session):
-    admin, _ = login("admin1")
+    admin, _ = login("admin1_setup")
+    enc, _ = login("admin1", "ENCODER")
     project, (a, _b) = project_setup(admin)
     _rule(db_session, "supplies", "DOST_REIMBURSABLE", 30)
     # 12,000 against a 10,000 DOST balance: the engine suggests DOST 10,000 + CIT-U 2,000
@@ -201,7 +209,7 @@ def test_accepting_the_suggested_budget_split_is_not_an_override(client, login, 
         {"funding_source": "DOST_REIMBURSABLE", "line_item_id": a["id"], "amount": "10000.00"},
         {"funding_source": "CITU_COUNTERPART", "line_item_id": a["id"], "amount": "2000.00"},
     ], "12000.00")
-    res = client.post("/api/expenses", headers=admin, json=body)
+    res = client.post("/api/expenses", headers=enc, json=body)
     assert res.status_code == 201, res.text
     assert not any(s["is_overridden"] for s in res.json()["expense"]["splits"])
 
@@ -211,4 +219,4 @@ def test_accepting_the_suggested_budget_split_is_not_an_override(client, login, 
         {"funding_source": "CITU_COUNTERPART", "line_item_id": a["id"], "amount": "11999.00"},
     ]
     body["or_number"] = "OR-2"
-    assert client.post("/api/expenses", headers=admin, json=body).status_code == 400
+    assert client.post("/api/expenses", headers=enc, json=body).status_code == 400

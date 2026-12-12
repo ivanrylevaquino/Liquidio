@@ -84,18 +84,17 @@ defineProps({
 }
 .status-pill {
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-  text-transform: uppercase;
+  border-radius: var(--radius);
 }
 .pill-valid {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--ok-tint);
+  color: var(--ok);
 }
 .pill-invalid {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--bad-tint);
+  color: var(--bad);
 }
 .saved-note {
   font-size: 0.9rem;
@@ -106,7 +105,7 @@ defineProps({
   font-size: 0.875rem;
 }
 .warn-section {
-  color: #92400e;
+  color: var(--warn);
 }
 ul {
   margin: 0.25rem 0 0 1.25rem;

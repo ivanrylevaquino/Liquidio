@@ -35,7 +35,7 @@ async function submit() {
   <div class="page">
     <div class="page-head">
       <div>
-        <h2>Usability Survey (SUS)</h2>
+        <h2>Usability survey</h2>
         <p class="subtitle">Ten short statements about Liquidio. Answer each from 1 (strongly disagree) to 5 (strongly agree). Results are shown only as totals.</p>
       </div>
     </div>
@@ -55,11 +55,11 @@ async function submit() {
           </div>
         </li>
       </ol>
-      <div class="form-group" style="margin-top: 0.8rem">
+      <div class="form-group mt-md">
         <label for="sus-c">Comments (optional)</label>
         <textarea id="sus-c" class="textarea" rows="3" v-model="comment" maxlength="2000"></textarea>
       </div>
-      <div class="toolbar" style="justify-content: flex-end; margin-top: 0.8rem">
+      <div class="toolbar toolbar-end mt-md">
         <button type="submit" class="btn btn-primary" :disabled="!complete">Submit</button>
       </div>
     </form>
@@ -71,4 +71,6 @@ async function submit() {
 .items p { margin-bottom: 0.3rem; }
 .scale { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .opt { display: inline-flex; flex-direction: column; align-items: center; font-size: 0.8rem; cursor: pointer; }
+.mt-md { margin-top: 0.8rem; }
+.toolbar-end { justify-content: flex-end; }
 </style>
