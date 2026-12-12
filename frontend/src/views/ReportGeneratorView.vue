@@ -18,6 +18,7 @@ const loading = ref(false)
 const generating = ref(false)
 const error = ref('')
 const startedAt = ref(null)
+const confirming = ref(false)
 
 const project = computed(() => projects.value.find(p => p.id === projectId.value) || null)
 const chosen = computed(() => eligible.value.filter(e => selected.value.includes(e.expense_id)))
@@ -78,6 +79,7 @@ function toggleAll() {
 }
 
 async function generate() {
+  confirming.value = false
   generating.value = true
   error.value = ''
   try {
@@ -184,9 +186,17 @@ async function download(report, format) {
         <span>{{ chosen.length }} {{ chosen.length === 1 ? 'expense' : 'expenses' }}</span>
         <span>DOST claim <strong>₱{{ formatPhp(totalDost) }}</strong></span>
         <span>CIT-U annex <strong>₱{{ formatPhp(totalCitu) }}</strong></span>
-        <button type="button" class="btn btn-primary" :disabled="generating || !chosen.length || problems.length > 0" @click="generate">
+        <button type="button" class="btn btn-primary" :disabled="generating || !chosen.length || problems.length > 0" @click="confirming = true">
           {{ generating ? 'Compiling…' : 'Generate DOST Form 3-A' }}
         </button>
+      </div>
+
+      <div v-if="confirming" class="alert alert-warn confirm-panel" role="alertdialog" aria-label="Confirm Form 3-A">
+        <span>Generate Form 3-A for {{ chosen.length }} {{ chosen.length === 1 ? 'expense' : 'expenses' }} (₱{{ formatPhp(totalDost + totalCitu) }})? They will be marked liquidated and can't be edited.</span>
+        <span class="toolbar">
+          <button type="button" class="btn btn-primary" :disabled="generating" @click="generate">Confirm</button>
+          <button type="button" class="btn" @click="confirming = false">Cancel</button>
+        </span>
       </div>
     </div>
 
@@ -215,6 +225,7 @@ async function download(report, format) {
 
 <style scoped>
 .summary-bar { display: flex; gap: 1.2rem; align-items: center; justify-content: flex-end; flex-wrap: wrap; margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--border); font-size: 0.9rem; }
+.confirm-panel { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; }
 .mt-md { margin-top: 0.7rem; }
 .nowrap { white-space: nowrap; }
 </style>

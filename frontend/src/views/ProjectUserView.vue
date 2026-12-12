@@ -88,6 +88,7 @@ async function handleCreateProject() {
       total_citu_budget: '0.00'
     }
     await fetchProjects()
+    goToBudgetConfig(data.id)
   } catch (err) {
     errorMessage.value = err.message
   }
@@ -114,6 +115,27 @@ async function handleCreateUser() {
   }
 }
 
+const pendingRole = ref(null) // { user, role, el } awaiting confirmation
+
+function requestRoleChange(user, event) {
+  const el = event.target
+  if (el.value === user.role) return
+  errorMessage.value = ''
+  successMessage.value = ''
+  pendingRole.value = { user, role: el.value, el }
+}
+
+function cancelRoleChange() {
+  if (pendingRole.value) pendingRole.value.el.value = pendingRole.value.user.role
+  pendingRole.value = null
+}
+
+async function confirmRoleChange() {
+  const { user, role } = pendingRole.value
+  pendingRole.value = null
+  await handleRoleChange(user, role)
+}
+
 async function handleRoleChange(user, role) {
   errorMessage.value = ''
   successMessage.value = ''
@@ -135,7 +157,8 @@ async function handleRoleChange(user, role) {
 
 async function handleDeactivateUser(user) {
   if (user.id === authStore.user?.id) {
-    alert('Cannot deactivate your own account.')
+    errorMessage.value = 'You cannot deactivate your own account.'
+    successMessage.value = ''
     return
   }
   if (!confirm(`Are you sure you want to deactivate user '${user.username}'?`)) {
@@ -212,6 +235,14 @@ onMounted(async () => {
       <span>{{ successMessage }}</span>
     </div>
 
+    <div v-if="pendingRole" class="alert alert-warn" role="alertdialog" aria-label="Confirm role change">
+      <span>Change {{ pendingRole.user.username }} from {{ ROLE_SHORT[pendingRole.user.role] }} to {{ ROLE_SHORT[pendingRole.role] }}?</span>
+      <span class="confirm-actions">
+        <button type="button" class="btn btn-primary" @click="confirmRoleChange">Confirm</button>
+        <button type="button" class="btn" @click="cancelRoleChange">Cancel</button>
+      </span>
+    </div>
+
     <!-- PROJECTS TAB -->
     <div v-if="activeTab === 'projects'" class="tab-content">
       <div class="section-actions">
@@ -226,32 +257,32 @@ onMounted(async () => {
         <h3>New project</h3>
         <form @submit.prevent="handleCreateProject" class="grid-form">
           <div class="form-group">
-            <label>Project code *</label>
-            <input v-model="projectForm.project_code" placeholder="e.g. DOST-CITU-2026-01" required />
+            <label for="pf-code">Project code *</label>
+            <input id="pf-code" v-model="projectForm.project_code" placeholder="e.g. DOST-CITU-2026-01" required />
           </div>
           <div class="form-group">
-            <label>Funding agency *</label>
-            <input v-model="projectForm.funding_agency" placeholder="DOST" required />
+            <label for="pf-agency">Funding agency *</label>
+            <input id="pf-agency" v-model="projectForm.funding_agency" placeholder="DOST" required />
           </div>
           <div class="form-group full-width">
-            <label>Project title *</label>
-            <input v-model="projectForm.title" placeholder="Full research project title" required />
+            <label for="pf-title">Project title *</label>
+            <input id="pf-title" v-model="projectForm.title" placeholder="Full research project title" required />
           </div>
           <div class="form-group">
-            <label>Start date *</label>
-            <input type="date" v-model="projectForm.start_date" required />
+            <label for="pf-start">Start date *</label>
+            <input id="pf-start" type="date" v-model="projectForm.start_date" required />
           </div>
           <div class="form-group">
-            <label>End date *</label>
-            <input type="date" v-model="projectForm.end_date" required />
+            <label for="pf-end">End date *</label>
+            <input id="pf-end" type="date" v-model="projectForm.end_date" required />
           </div>
           <div class="form-group">
-            <label>Approved DOST budget (PHP) *</label>
-            <input type="number" step="0.01" min="0" v-model="projectForm.total_dost_budget" required />
+            <label for="pf-dost">Approved DOST budget (PHP) *</label>
+            <input id="pf-dost" type="number" step="0.01" min="0" v-model="projectForm.total_dost_budget" required />
           </div>
           <div class="form-group">
-            <label>CIT-U counterpart budget (PHP) *</label>
-            <input type="number" step="0.01" min="0" v-model="projectForm.total_citu_budget" required />
+            <label for="pf-citu">CIT-U counterpart budget (PHP) *</label>
+            <input id="pf-citu" type="number" step="0.01" min="0" v-model="projectForm.total_citu_budget" required />
           </div>
           <div class="full-width form-actions">
             <button type="submit" class="btn btn-primary">Save project</button>
@@ -308,24 +339,24 @@ onMounted(async () => {
         <p class="form-hint">Encoders record expenses, Approvers (Project Head) review them and edit budgets, Administrators manage projects, users and rules. Minimum password length is 8 characters.</p>
         <form @submit.prevent="handleCreateUser" class="grid-form">
           <div class="form-group">
-            <label>Username *</label>
-            <input v-model="userForm.username" placeholder="e.g. jdelacruz" required minlength="3" />
+            <label for="uf-username">Username *</label>
+            <input id="uf-username" v-model="userForm.username" placeholder="e.g. jdelacruz" required minlength="3" />
           </div>
           <div class="form-group">
-            <label>Full name *</label>
-            <input v-model="userForm.full_name" placeholder="e.g. Juan Dela Cruz" required />
+            <label for="uf-fullname">Full name *</label>
+            <input id="uf-fullname" v-model="userForm.full_name" placeholder="e.g. Juan Dela Cruz" required />
           </div>
           <div class="form-group">
-            <label>Password (min 8 chars) *</label>
-            <input type="password" v-model="userForm.password" required minlength="8" />
+            <label for="uf-password">Password (min 8 chars) *</label>
+            <input id="uf-password" type="password" v-model="userForm.password" required minlength="8" />
           </div>
           <div class="form-group">
-            <label>Email (optional)</label>
-            <input type="email" v-model="userForm.email" placeholder="user@cit.edu" />
+            <label for="uf-email">Email (optional)</label>
+            <input id="uf-email" type="email" v-model="userForm.email" placeholder="user@cit.edu" />
           </div>
           <div class="form-group">
-            <label>Role *</label>
-            <select v-model="userForm.role" required>
+            <label for="uf-role">Role *</label>
+            <select id="uf-role" v-model="userForm.role" required>
               <option v-for="(label, value) in ROLE_SHORT" :key="value" :value="value">{{ label }}</option>
             </select>
           </div>
@@ -358,7 +389,7 @@ onMounted(async () => {
                   class="select select-sm"
                   :value="u.role"
                   :disabled="!u.is_active"
-                  @change="handleRoleChange(u, $event.target.value)"
+                  @change="requestRoleChange(u, $event)"
                   :aria-label="`Role of ${u.username}`"
                 >
                   <option v-for="(label, value) in ROLE_SHORT" :key="value" :value="value">{{ label }}</option>
@@ -390,6 +421,8 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.confirm-actions { display: flex; gap: var(--s2); margin-left: var(--s4); }
+.alert-warn { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s2); }
 .head-row {
   display: flex;
   justify-content: space-between;

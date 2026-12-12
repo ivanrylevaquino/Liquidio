@@ -97,20 +97,20 @@ function formatPHP(amount) {
       <h4>New line item</h4>
       <form @submit.prevent="handleAddNew" class="new-row-grid">
         <div class="input-col">
-          <label>Code (e.g. PS, MOOE, CO)</label>
-          <input v-model="newForm.item_code" placeholder="Code" required />
+          <label for="li-new-code">Code (e.g. PS, MOOE, CO)</label>
+          <input id="li-new-code" v-model="newForm.item_code" placeholder="Code" required />
         </div>
         <div class="input-col col-span-2">
-          <label>Category name</label>
-          <input v-model="newForm.category_name" placeholder="Descriptive Name" required />
+          <label for="li-new-name">Category name</label>
+          <input id="li-new-name" v-model="newForm.category_name" placeholder="Descriptive name" required />
         </div>
         <div class="input-col">
-          <label>DOST Allotment (PHP)</label>
-          <input type="number" step="0.01" min="0" v-model="newForm.dost_allotment" required />
+          <label for="li-new-dost">DOST allotment (PHP)</label>
+          <input id="li-new-dost" type="number" step="0.01" min="0" v-model="newForm.dost_allotment" required />
         </div>
         <div class="input-col">
-          <label>CIT-U Allotment (PHP)</label>
-          <input type="number" step="0.01" min="0" v-model="newForm.citu_allotment" required />
+          <label for="li-new-citu">CIT-U allotment (PHP)</label>
+          <input id="li-new-citu" type="number" step="0.01" min="0" v-model="newForm.citu_allotment" required />
         </div>
         <div class="action-col">
           <button type="submit" class="btn-save">Save line item</button>
@@ -150,17 +150,17 @@ function formatPHP(amount) {
             <!-- EDIT MODE -->
             <template v-else>
               <td>
-                <input v-model="editForm.item_code" class="edit-input-sm" required />
+                <input v-model="editForm.item_code" aria-label="Item code" class="edit-input-sm" required />
               </td>
               <td>
-                <input v-model="editForm.category_name" class="edit-input" required />
+                <input v-model="editForm.category_name" aria-label="Category name" class="edit-input" required />
               </td>
               <td class="text-right">
-                <input type="number" step="0.01" min="0" v-model="editForm.dost_allotment" class="edit-input-num" required />
+                <input type="number" step="0.01" min="0" v-model="editForm.dost_allotment" aria-label="Approved DOST allotment" class="edit-input-num" required />
               </td>
               <td class="text-right text-muted">{{ formatPHP(item.remaining_dost) }}</td>
               <td class="text-right">
-                <input type="number" step="0.01" min="0" v-model="editForm.citu_allotment" class="edit-input-num" required />
+                <input type="number" step="0.01" min="0" v-model="editForm.citu_allotment" aria-label="Approved CIT-U allotment" class="edit-input-num" required />
               </td>
               <td class="text-right text-muted">{{ formatPHP(item.remaining_citu) }}</td>
               <td class="text-center actions-cell">
