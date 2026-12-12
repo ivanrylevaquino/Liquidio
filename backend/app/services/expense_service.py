@@ -621,8 +621,10 @@ class ExpenseService:
         expense = ExpenseRepository.get_by_id(db, expense_id)
         if not expense:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Expense with ID {expense_id} not found.")
-        if expense.status in ("LIQUIDATED", "REJECTED"):
+        if expense.status not in EDITABLE_STATUSES:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Cannot attach a receipt to a {expense.status} expense.")
+        if expense.encoded_by_id != acting_user.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the encoder of this expense can attach its receipt.")
         scan = ReceiptService.scan(db, expense.project_id, data, filename, acting_user, client_ip)
         receipt = ReceiptImageRepository.get_by_id(db, scan.receipt.id)
         receipt.expense_id = expense.id

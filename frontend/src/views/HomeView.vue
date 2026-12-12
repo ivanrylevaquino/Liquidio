@@ -9,6 +9,13 @@ import { formatPhp, formatDate, daysSince } from '../utils/format'
 import AppIcon from '../components/AppIcon.vue'
 
 const route = useRoute()
+
+const STEPS = [
+  { label: 'Budget', so: 'SO1', to: '/budgets' },
+  { label: 'Record & capture', so: 'SO2', to: '/expenses' },
+  { label: 'Classify & track', so: 'SO3 · SO5', to: '/dashboard' },
+  { label: 'Liquidate & approve', so: 'SO4 · SO6', to: '/reports' }
+]
 const authStore = useAuthStore()
 
 const projects = ref([])
@@ -21,7 +28,7 @@ const error = ref('')
 const projectsLoaded = ref(false)
 
 const isEncoder = computed(() => authStore.hasRole('ENCODER'))
-const isReviewer = computed(() => authStore.hasRole('APPROVER', 'ADMIN'))
+const isReviewer = computed(() => authStore.hasRole('APPROVER'))
 const isAdmin = computed(() => authStore.hasRole('ADMIN'))
 
 async function load() {
@@ -99,7 +106,7 @@ const rows = computed(() => {
   const overBy = over.reduce((sum, i) => sum + Math.max(0, Number(i.used_dost || 0) - Number(i.dost_allotment || 0)) + Math.max(0, Number(i.used_citu || 0) - Number(i.citu_allotment || 0)), 0)
   out.push({ key: 'over', tone: 'bad', title: over.length === 1 ? '1 line item is over budget' : `${over.length} line items are over budget`, count: over.length, detail: overBy > 0 ? `₱${formatPhp(overBy)} more than the approved amount` : over.map(i => i.item_code).join(', '), label: 'See line items', to: `/dashboard?project=${pid}` })
   const approved = counts.APPROVED || 0
-  out.push({ key: 'ready', tone: 'ok', title: approved === 1 ? '1 approved expense is ready for Form 3-A' : `${approved} approved expenses are ready for Form 3-A`, count: approved, detail: 'They are not in a liquidation report yet.', label: 'Make a report', to: `/reports?project=${pid}` })
+  if (!isAdmin.value) out.push({ key: 'ready', tone: 'ok', title: approved === 1 ? '1 approved expense is ready for Form 3-A' : `${approved} approved expenses are ready for Form 3-A`, count: approved, detail: 'They are not in a liquidation report yet.', label: 'Make a report', to: `/reports?project=${pid}` })
   const near = items.filter(i => i.status === 'WARNING')
   out.push({ key: 'near', tone: 'gold', title: near.length === 1 ? '1 line item has used 80% or more of its budget' : `${near.length} line items have used 80% or more of their budget`, count: near.length, detail: near.map(i => i.item_code).join(', '), label: 'See line items', to: `/dashboard?project=${pid}` })
   if (isAdmin.value) {
@@ -111,7 +118,7 @@ const rows = computed(() => {
 
 const project = computed(() => projects.value.find(p => p.id === projectId.value) || null)
 const asOf = computed(() => `As of ${formatDate(new Date())}`)
-// Encoders get one header action; approvers and admins act from the first to-do row.
+// Encoders get one header action; the project head and admin act from the first to-do row.
 const headerAction = computed(() => isEncoder.value && !isReviewer.value)
 
 // Budget health: one row per line item from budget-summary (LineItemUtilization).
@@ -150,6 +157,14 @@ const health = computed(() => (summary.value?.items || []).slice(0, 6).map(i => 
       </div>
     </div>
 
+    <p class="purpose">One system that separates DOST-reimbursable costs from CIT-U counterpart costs and produces the DOST liquidation report (Form 3-A) from the same records.</p>
+    <nav class="steps" aria-label="How Liquidio works">
+      <router-link v-for="(s, i) in STEPS" :key="s.to" :to="s.to" class="step">
+        <span class="step-n">{{ i + 1 }}</span>
+        <span class="step-text"><span class="step-label">{{ s.label }}</span><span class="step-so">{{ s.so }}</span></span>
+      </router-link>
+    </nav>
+
     <div v-if="error" class="alert alert-error">{{ error }}</div>
     <div v-if="projectsLoaded && !projects.length && !error" class="alert alert-info">
       No projects yet.<template v-if="isAdmin"> <router-link to="/projects">Add the first project</router-link>.</template>
@@ -175,7 +190,7 @@ const health = computed(() => (summary.value?.items || []).slice(0, 6).map(i => 
         <h3>Budget health</h3>
         <router-link :to="`/dashboard?project=${projectId}`" class="health-link">Open dashboard<AppIcon name="chevron-right" :size="14" /></router-link>
       </div>
-      <p v-if="!health.length" class="muted">No line items yet. An admin or the project head sets them in Budgets.</p>
+      <p v-if="!health.length" class="muted">No line items yet. The System Administrator sets them in Budgets.</p>
       <ul v-else class="health-list">
         <li v-for="h in health" :key="h.id" class="health-row" :class="`hs-${h.status}`">
           <div class="health-top">
@@ -193,6 +208,14 @@ const health = computed(() => (summary.value?.items || []).slice(0, 6).map(i => 
 </template>
 
 <style scoped>
+.purpose { margin: 0 0 var(--s3); color: var(--ink-2); font-size: var(--fs-sm); max-width: 70ch; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--s2); margin-bottom: var(--s4); }
+.step { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border: 1px solid var(--rule); border-left: 3px solid var(--gold); border-radius: 6px; background: #fff; text-decoration: none; color: var(--ink); min-height: 44px; }
+.step:hover { background: var(--paper-warm); }
+.step-n { font-weight: 600; color: var(--maroon); }
+.step-text { display: flex; flex-direction: column; line-height: 1.25; }
+.step-label { font-size: var(--fs-sm); font-weight: 600; }
+.step-so { font-size: var(--fs-xs); color: var(--muted); }
 .todo h3 { margin-bottom: var(--s2); }
 .todo-list { list-style: none; margin: 0; padding: 0; }
 .todo-row {

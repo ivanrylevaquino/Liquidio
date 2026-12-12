@@ -38,9 +38,9 @@ Requirement IDs (REQ-###) match the SDD, the Requirements Inventory and the Feat
 
 | Role | Can |
 |---|---|
-| **ENCODER** (project office staff) | Scan / encode expenses, attach receipt photos, edit own pending or returned expenses, generate reports, view budgets and the dashboard |
-| **APPROVER** (project head) | Review queue, approve / return / reject (cannot approve own entries), override flagged receipts, edit line-item budgets, activity log, evaluation screen, generate reports |
-| **ADMIN** | Everything above, plus projects, users and roles, classification rules, retrying Drive uploads |
+| **ENCODER** (project office staff) | Scan / encode expenses, attach receipt photos, edit own pending or returned expenses, generate and export reports, view budgets and the dashboard |
+| **APPROVER** (project head) | Review queue, approve / return / reject (cannot approve own entries), override flagged receipts, activity log, evaluation screen, generate and export reports, edit evaluation baselines |
+| **ADMIN** | Projects, line-item budgets, users and roles, classification rules, retrying Drive uploads, activity log and evaluation baselines; read-only on expenses, reports and evaluation (cannot encode, review or generate reports) |
 
 Accounts that existed before roles were restored were migrated to ADMIN; assign the right roles in *Projects & Users → Users*.
 

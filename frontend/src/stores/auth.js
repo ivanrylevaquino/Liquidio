@@ -2,9 +2,9 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 
 export const ROLE_LABELS = {
-  ENCODER: 'Encoder (Project Office Staff)',
-  APPROVER: 'Approver (Project Head)',
-  ADMIN: 'Administrator'
+  ENCODER: 'Staff Encoder',
+  APPROVER: 'Project Head (Approver)',
+  ADMIN: 'System Administrator'
 }
 
 export const useAuthStore = defineStore('auth', () => {

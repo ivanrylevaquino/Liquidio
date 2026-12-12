@@ -38,7 +38,7 @@ const userForm = ref({
 })
 const isAdmin = computed(() => authStore.hasRole('ADMIN'))
 // Short role names for this screen; the form hint explains what each role does
-const ROLE_SHORT = { ENCODER: 'Encoder', APPROVER: 'Approver', ADMIN: 'Admin' }
+const ROLE_SHORT = ROLE_LABELS
 
 const activeUserCount = computed(() => users.value.filter(u => u.is_active).length)
 
@@ -358,7 +358,7 @@ onMounted(async () => {
       <!-- New User Form Card -->
       <div v-if="showUserModal" class="form-card">
         <h3>New user account</h3>
-        <p class="form-hint">Encoders record expenses, Approvers (Project Head) review them and edit budgets, Administrators manage projects, users and rules. Minimum password length is 8 characters.</p>
+        <p class="form-hint">Staff Encoders record expenses and prepare Form 3-A, Project Heads (Approvers) review expenses and sign off reports, System Administrators manage projects, users, budgets and rules. Minimum password length is 8 characters.</p>
         <form @submit.prevent="handleCreateUser" class="grid-form">
           <div class="form-group">
             <label for="uf-username">Username *</label>

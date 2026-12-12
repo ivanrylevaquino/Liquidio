@@ -11,7 +11,31 @@ defineEmits(['close', 'logout'])
 
 const authStore = useAuthStore()
 const currentUser = computed(() => authStore.user)
-const canReview = computed(() => authStore.hasRole('APPROVER', 'ADMIN'))
+
+// Links grouped by project objective; each link lists the roles that can use it (empty = everyone)
+const GROUPS = [
+  { title: 'Budget & recording', tag: 'GO1', links: [
+    { to: '/projects', icon: 'folder', label: 'Projects & users', roles: ['ADMIN'] },
+    { to: '/budgets', icon: 'wallet', label: 'Budgets' },
+    { to: '/expenses', icon: 'receipt', label: 'Expenses' }
+  ] },
+  { title: 'Receipt capture', tag: 'GO2', links: [
+    { to: '/expenses/scan', icon: 'scan', label: 'Scan receipt', roles: ['ENCODER'] }
+  ] },
+  { title: 'Classification', tag: 'GO3', links: [
+    { to: '/rules', icon: 'list-check', label: 'Charging rules' },
+    { to: '/dashboard', icon: 'chart-pie', label: 'Budget vs actual' }
+  ] },
+  { title: 'Liquidation & governance', tag: 'GO4', links: [
+    { to: '/approvals', icon: 'clipboard-check', label: 'Review queue', roles: ['APPROVER'] },
+    { to: '/reports', icon: 'file-text', label: 'Form 3-A reports' },
+    { to: '/activity-log', icon: 'history', label: 'Activity log', roles: ['APPROVER', 'ADMIN'] },
+    { to: '/evaluation', icon: 'target', label: 'Evaluation' }
+  ] }
+]
+const groups = computed(() => GROUPS
+  .map(g => ({ ...g, links: g.links.filter(l => !l.roles || authStore.hasRole(...l.roles)) }))
+  .filter(g => g.links.length))
 </script>
 
 <template>
@@ -30,31 +54,9 @@ const canReview = computed(() => authStore.hasRole('APPROVER', 'ADMIN'))
       <div class="nav-group">
         <router-link to="/home" class="nav-item"><AppIcon name="home" />Home</router-link>
       </div>
-      <div class="nav-group">
-        <h3 class="nav-heading">Set up</h3>
-        <router-link to="/projects" class="nav-item"><AppIcon name="folder" />{{ authStore.hasRole('ADMIN') ? 'Projects & users' : 'Projects' }}</router-link>
-        <router-link to="/budgets" class="nav-item"><AppIcon name="wallet" />Budgets</router-link>
-        <router-link to="/rules" class="nav-item"><AppIcon name="list-check" />Rules</router-link>
-      </div>
-      <div class="nav-group">
-        <h3 class="nav-heading">Record</h3>
-        <router-link to="/expenses" class="nav-item"><AppIcon name="receipt" />Expenses</router-link>
-      </div>
-      <div v-if="canReview" class="nav-group">
-        <h3 class="nav-heading">Review</h3>
-        <router-link to="/approvals" class="nav-item"><AppIcon name="clipboard-check" />Review queue</router-link>
-      </div>
-      <div class="nav-group">
-        <h3 class="nav-heading">Liquidate</h3>
-        <router-link to="/reports" class="nav-item"><AppIcon name="file-text" />Reports</router-link>
-      </div>
-      <div class="nav-group">
-        <h3 class="nav-heading">Keep watch</h3>
-        <router-link to="/dashboard" class="nav-item"><AppIcon name="chart-pie" />Dashboard</router-link>
-        <template v-if="canReview">
-          <router-link to="/activity-log" class="nav-item"><AppIcon name="history" />Activity log</router-link>
-          <router-link to="/evaluation" class="nav-item"><AppIcon name="target" />Evaluation</router-link>
-        </template>
+      <div v-for="g in groups" :key="g.title" class="nav-group">
+        <h3 class="nav-heading">{{ g.title }} <span class="nav-tag">{{ g.tag }}</span></h3>
+        <router-link v-for="l in g.links" :key="l.to" :to="l.to" class="nav-item"><AppIcon :name="l.icon" />{{ l.label }}</router-link>
       </div>
     </nav>
 
@@ -108,6 +110,7 @@ const canReview = computed(() => authStore.hasRole('APPROVER', 'ADMIN'))
 .sidebar-nav { flex: 1; padding: var(--s2) 0; }
 .nav-group { padding: var(--s2) 0; }
 .nav-heading { margin: 0; padding: var(--s1) var(--s4); font-size: var(--fs-xs); font-weight: 500; color: #D9B8B3; }
+.nav-tag { margin-left: var(--s1); padding: 0 6px; border: 1px solid #A8666B; border-radius: 999px; font-size: 10px; letter-spacing: 0.04em; color: #E8C46A; }
 .nav-item {
   display: flex;
   align-items: center;

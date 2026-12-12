@@ -33,7 +33,7 @@ def record_kpi_event(
 @router.get("/api/kpi/summary", response_model=KpiSummary)
 def kpi_summary(
     project_id: int | None = None,
-    current_user: User = Depends(require_roles(ROLE_APPROVER, ROLE_ADMIN)),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """KPI read-out from the activity log (SDD Table 4.2: K1, K2, K5, K8, K9, K10, K15)."""
@@ -48,7 +48,7 @@ def submit_sus(body: SusSubmit, current_user: User = Depends(get_current_user), 
 
 @router.get("/api/sus/summary", response_model=SusSummary)
 def sus_summary(
-    current_user: User = Depends(require_roles(ROLE_APPROVER, ROLE_ADMIN)),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """Aggregated SUS results against the SUS >= 70 target (no individual names shown)."""
@@ -57,7 +57,7 @@ def sus_summary(
 
 @router.get("/api/kpi/baselines", response_model=BaselinesResponse)
 def get_baselines(
-    current_user: User = Depends(require_roles(ROLE_APPROVER, ROLE_ADMIN)),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """Timed-simulation results (SDD Table 4.3) and As-Is baselines for K1/K2."""

@@ -30,13 +30,13 @@ const routes = [
     path: '/expenses/scan',
     name: 'ScanReceipt',
     component: () => import('../views/ReceiptCaptureView.vue'),
-    meta: { requiresAuth: true, roles: ['ENCODER', 'ADMIN'] }
+    meta: { requiresAuth: true, roles: ['ENCODER'] }
   },
   {
     path: '/approvals',
     name: 'Approvals',
     component: () => import('../views/ApprovalQueueView.vue'),
-    meta: { requiresAuth: true, roles: REVIEWERS }
+    meta: { requiresAuth: true, roles: ['APPROVER'] }
   },
   {
     path: '/activity-log',
@@ -72,7 +72,7 @@ const routes = [
     path: '/evaluation',
     name: 'Evaluation',
     component: () => import('../views/EvaluationView.vue'),
-    meta: { requiresAuth: true, roles: REVIEWERS }
+    meta: { requiresAuth: true, roles: ALL }
   },
   {
     path: '/survey',

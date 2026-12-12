@@ -30,7 +30,7 @@ const errorMessage = ref('')
 const attachInput = ref(null)
 const attachFor = ref(null)
 
-const canEncode = computed(() => authStore.hasRole('ENCODER', 'ADMIN'))
+const canEncode = computed(() => authStore.hasRole('ENCODER'))
 const selectedProject = computed(() => projects.value.find(p => p.id === selectedProjectId.value) || null)
 const returnedCount = computed(() => expenses.value.filter(e => e.status === 'RETURNED').length)
 const listTotal = computed(() => expenses.value.reduce((sum, e) => sum + Number(e.total_amount || 0), 0))
@@ -154,7 +154,7 @@ onMounted(() => {
     <div v-if="selectedProjectId && lineItems.length === 0 && !isLoading" class="alert alert-warn">
       This project has no line-item budgets yet. Configure line-item budgets before encoding expenses.
     </div>
-    <div v-if="returnedCount && !statusFilter" class="alert alert-warn returned-alert">
+    <div v-if="canEncode && returnedCount && !statusFilter" class="alert alert-warn returned-alert">
       <span>{{ returnedCount }} {{ returnedCount === 1 ? 'expense was' : 'expenses were' }} returned by the approver. Open each one to read the comment, fix it and resubmit.</span>
       <button type="button" class="btn btn-sm" @click="statusFilter = 'RETURNED'">Show {{ returnedCount }} returned</button>
     </div>
@@ -208,7 +208,7 @@ onMounted(() => {
               <td class="num">{{ formatPhp(exp.total_amount) }}</td>
               <td class="hide-sm" @click.stop>
                 <DriveLinkBadge v-if="exp.receipts.length" :url="liveReceipt(exp)?.gdrive_view_url" :status="(liveReceipt(exp) || exp.receipts[0]).storage_status" />
-                <button v-if="canEncode && !liveReceipt(exp) && !['LIQUIDATED', 'REJECTED'].includes(exp.status)" type="button" class="btn btn-sm" @click="pickPhoto(exp)">Attach photo</button>
+                <button v-if="canEncode && !liveReceipt(exp) && ['PENDING_REVIEW', 'RETURNED'].includes(exp.status) && exp.encoded_by_id === authStore.user?.id" type="button" class="btn btn-sm" @click="pickPhoto(exp)">Attach photo</button>
                 <span v-else-if="!exp.receipts.length" class="muted small">None</span>
               </td>
               <td class="hide-sm">
@@ -220,7 +220,7 @@ onMounted(() => {
               </td>
               <td class="hide-sm" @click.stop>
                 <button
-                  v-if="canEncode && ['PENDING_REVIEW', 'RETURNED'].includes(exp.status) && (exp.encoded_by_id === authStore.user?.id || authStore.hasRole('ADMIN'))"
+                  v-if="canEncode && ['PENDING_REVIEW', 'RETURNED'].includes(exp.status) && exp.encoded_by_id === authStore.user?.id"
                   type="button" class="btn btn-sm" @click="openEdit(exp)"
                 >Edit</button>
               </td>

@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
-from backend.app.core.dependencies import get_current_user, require_roles, ROLE_ADMIN, ROLE_APPROVER
+from backend.app.core.dependencies import get_current_user, require_roles, ROLE_ADMIN
 from backend.app.schemas.line_item_budget import (
     LineItemBudgetCreate,
     LineItemBudgetUpdate,
@@ -22,7 +22,7 @@ def create_line_item(
     project_id: int,
     item_in: LineItemBudgetCreate,
     request: Request,
-    current_user: User = Depends(require_roles(ROLE_ADMIN, ROLE_APPROVER)),
+    current_user: User = Depends(require_roles(ROLE_ADMIN)),
     db: Session = Depends(get_db)
 ):
     """
@@ -71,7 +71,7 @@ def update_line_item(
     item_id: int,
     item_in: LineItemBudgetUpdate,
     request: Request,
-    current_user: User = Depends(require_roles(ROLE_ADMIN, ROLE_APPROVER)),
+    current_user: User = Depends(require_roles(ROLE_ADMIN)),
     db: Session = Depends(get_db)
 ):
     """

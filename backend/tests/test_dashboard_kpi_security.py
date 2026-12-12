@@ -41,7 +41,7 @@ def test_kpi_summary_from_activity_log(client, login, project_setup, payload):
     client.post("/api/expenses", headers=enc, json=payload(project["id"], [
         {"funding_source": "DOST_REIMBURSABLE", "line_item_id": a["id"], "amount": "10.00"}], "10.00",
         encoding_started_at=started["started_at"]))
-    assert client.get("/api/kpi/summary", headers=enc).status_code == 403
+    assert client.get("/api/kpi/summary", headers=enc).status_code == 200
     data = client.get(f"/api/kpi/summary?project_id={project['id']}", headers=admin).json()
     assert data["k2_encoding_seconds"]["count"] == 1
     assert data["k2_encoding_seconds_manual"]["count"] == 1

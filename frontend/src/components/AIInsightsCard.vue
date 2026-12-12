@@ -41,11 +41,12 @@ async function copy() {
 </script>
 
 <template>
-  <div v-if="enabled" class="card">
+  <div class="card">
     <div class="head">
       <h3>AI-written summary <span class="badge badge-muted">Optional</span></h3>
-      <button type="button" class="btn" :disabled="loading" @click="generate">{{ loading ? 'Writing…' : data ? 'Write again' : 'Write AI summary' }}</button>
+      <button type="button" class="btn" :disabled="loading" @click="generate">{{ loading ? 'Writing…' : data ? 'Write again' : enabled ? 'Write AI summary' : 'Write summary' }}</button>
     </div>
+    <p class="small muted">Optional. {{ enabled ? 'The report is complete without it.' : 'No AI key is set, so this summary is built from a template using the report figures.' }}</p>
     <div v-if="error" class="alert alert-error">{{ error }}</div>
     <div v-if="data" class="narrative">
       <div class="toolbar toolbar-split">

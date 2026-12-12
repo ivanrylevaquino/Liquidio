@@ -14,6 +14,7 @@ const kpi = ref(null)
 const sus = ref(null)
 const caps = ref(null)
 const baselines = ref([])
+const canEditBaselines = computed(() => authStore.hasRole('APPROVER', 'ADMIN'))
 const baselineMeta = ref({})
 const edit = ref({})
 const saving = ref(false)
@@ -27,6 +28,12 @@ const SUS_ITEMS = [
   'Would like to use it frequently', 'Not unnecessarily complex', 'Easy to use', 'No need for technical support',
   'Functions are well integrated', 'Consistent', 'Quick to learn', 'Not cumbersome', 'Felt confident',
   'Little to learn before starting'
+]
+
+const TARGETS = [
+  { rq: 'RQ5', title: 'Usability: SUS score of 70 or higher', tool: 'the System Usability Scale survey (Survey page), answered by project office staff' },
+  { rq: 'RQ4', title: 'Report preparation time compared with the old workflow', tool: 'the timing sheet below (before) and the activity log timer (with Liquidio)' },
+  { rq: 'RQ2', title: 'OCR accuracy on Philippine receipts', tool: 'the OCR confirm step (fields kept or corrected by staff) shown in the charts below' }
 ]
 
 async function loadKpis() {
@@ -192,7 +199,7 @@ async function retrySync() {
     <div class="page-head">
       <div>
         <h2>Evaluation</h2>
-        <p class="subtitle">Progress against project KPIs. Times come from the activity log; the "before" times come from your timed simulation.</p>
+        <p class="subtitle">Progress against the three evaluation targets. Times come from the activity log; the "before" times come from the team's timed simulation.</p>
       </div>
       <select v-model="projectId" class="select select-inline" aria-label="Project">
         <option value="">All projects</option>
@@ -200,6 +207,19 @@ async function retrySync() {
       </select>
     </div>
     <div v-if="error" class="alert alert-error">{{ error }}</div>
+
+    <div class="alert alert-warn" role="note">Any numbers on this page before the evaluation with project office staff are test data from the team, not results.</div>
+
+    <section class="card" aria-label="Evaluation targets">
+      <h3>Evaluation targets</h3>
+      <ul class="targets">
+        <li v-for="t in TARGETS" :key="t.rq">
+          <div class="target-top"><strong>{{ t.title }}</strong> <span class="badge badge-muted">{{ t.rq }}</span></div>
+          <div class="small">Not yet measured with project office staff</div>
+          <div class="small muted">Collected with: {{ t.tool }}</div>
+        </li>
+      </ul>
+    </section>
 
     <!-- Scorecard -->
     <div v-if="kpi" class="score-grid">
@@ -225,8 +245,8 @@ async function retrySync() {
           <tbody>
             <tr v-for="p in phases" :key="p.key">
               <td>{{ p.label }}</td>
-              <td class="num"><input v-model="edit[p.key].as_is" class="input mini" type="number" min="0" step="0.5" :aria-label="`${p.label} As-Is minutes`" /></td>
-              <td class="num"><input v-model="edit[p.key].to_be" class="input mini" type="number" min="0" step="0.5" :aria-label="`${p.label} To-Be minutes`" /></td>
+              <td class="num"><input v-model="edit[p.key].as_is" class="input mini" type="number" :readonly="!canEditBaselines" min="0" step="0.5" :aria-label="`${p.label} As-Is minutes`" /></td>
+              <td class="num"><input v-model="edit[p.key].to_be" class="input mini" type="number" :readonly="!canEditBaselines" min="0" step="0.5" :aria-label="`${p.label} To-Be minutes`" /></td>
               <td class="num">{{ delta(edit[p.key].as_is, edit[p.key].to_be).d == null ? '—' : delta(edit[p.key].as_is, edit[p.key].to_be).d.toFixed(1) }}</td>
               <td class="num">{{ delta(edit[p.key].as_is, edit[p.key].to_be).pct == null ? '—' : pct0(delta(edit[p.key].as_is, edit[p.key].to_be).pct) }}</td>
             </tr>
@@ -243,11 +263,11 @@ async function retrySync() {
       <div class="kpi-base">
         <div v-for="r in kpiRows" :key="r.key" class="form-group">
           <label :for="`base-${r.key}`">{{ r.label }}, before Liquidio</label>
-          <input :id="`base-${r.key}`" v-model="edit[r.key].as_is" class="input" type="number" min="0" step="0.5" placeholder="minutes" />
+          <input :id="`base-${r.key}`" v-model="edit[r.key].as_is" class="input" type="number" min="0" step="0.5" placeholder="minutes" :readonly="!canEditBaselines" />
         </div>
       </div>
       <div class="toolbar mt-sm">
-        <button v-if="authStore.hasRole('APPROVER', 'ADMIN')" type="button" class="btn btn-primary" :disabled="saving" @click="saveBaselines">{{ saving ? 'Saving…' : 'Save times' }}</button>
+        <button v-if="canEditBaselines" type="button" class="btn btn-primary" :disabled="saving" @click="saveBaselines">{{ saving ? 'Saving…' : 'Save times' }}</button>
         <span class="small muted">{{ saved }} <template v-if="baselineMeta.updated_by">Last saved by {{ baselineMeta.updated_by }}.</template></span>
       </div>
       <div v-if="phaseChart.length" class="mt-lg">
@@ -300,6 +320,9 @@ async function retrySync() {
 </template>
 
 <style scoped>
+.targets { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem; }
+.targets li { border-left: 3px solid var(--gold); padding-left: 0.75rem; display: flex; flex-direction: column; gap: 2px; }
+.target-top { display: flex; justify-content: space-between; gap: 0.5rem; }
 .score-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.75rem; }
 .score { display: flex; flex-direction: column; gap: 0.2rem; }
 .score-top { display: flex; justify-content: space-between; align-items: center; }

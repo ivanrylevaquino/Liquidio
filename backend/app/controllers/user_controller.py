@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List
 
 from backend.app.core.database import get_db
-from backend.app.core.dependencies import get_current_user, require_roles, client_ip_of, ROLE_ADMIN
+from backend.app.core.dependencies import get_current_user, require_roles, client_ip_of, ROLE_ADMIN, ROLE_APPROVER
 from backend.app.schemas.user import UserCreate, UserRead, UserRoleUpdate
 from backend.app.services.user_service import UserService
 from backend.app.models.user import User
@@ -34,10 +34,10 @@ def create_user(
 def list_users(
     skip: int = 0,
     limit: int = 100,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles(ROLE_ADMIN, ROLE_APPROVER)),
     db: Session = Depends(get_db)
 ):
-    """List all registered users. Any authenticated user can view users."""
+    """List registered users (admin screens and the approver's activity-log filter)."""
     return UserService.list_users(db, skip=skip, limit=limit)
 
 

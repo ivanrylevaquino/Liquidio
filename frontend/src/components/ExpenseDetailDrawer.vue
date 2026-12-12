@@ -63,7 +63,7 @@ onBeforeUnmount(() => {
 
 const receipt = computed(() => expense.value?.receipts?.[receiptIndex.value] || null)
 const canReview = computed(() =>
-  props.review && expense.value?.status === 'PENDING_REVIEW' && expense.value?.encoded_by_id !== authStore.user?.id
+  props.review && authStore.hasRole('APPROVER') && expense.value?.status === 'PENDING_REVIEW' && expense.value?.encoded_by_id !== authStore.user?.id
 )
 // Recorded -> Review -> Liquidated, with the review step flagged when returned or rejected
 const statusPath = computed(() => {
@@ -242,7 +242,7 @@ function describe(log) {
         <div v-if="review && expense.status === 'PENDING_REVIEW' && ownExpense" class="alert alert-info">
           You encoded this expense, so another approver must review it.
         </div>
-        <div v-if="!review && ['PENDING_REVIEW', 'RETURNED'].includes(expense.status) && (ownExpense || authStore.hasRole('ADMIN'))" class="toolbar">
+        <div v-if="!review && ['PENDING_REVIEW', 'RETURNED'].includes(expense.status) && ownExpense && authStore.hasRole('ENCODER')" class="toolbar">
           <button type="button" class="btn btn-primary" @click="emit('edit', expense)">Edit expense</button>
         </div>
 

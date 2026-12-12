@@ -159,7 +159,7 @@ onMounted(() => {
       <LineItemEditorTable
         :items="lineItems"
         :is-loading="isLoading"
-        :can-edit="authStore.hasRole('ADMIN', 'APPROVER')"
+        :can-edit="authStore.hasRole('ADMIN')"
         @add-item="handleAddItem"
         @update-item="handleUpdateItem"
       />
