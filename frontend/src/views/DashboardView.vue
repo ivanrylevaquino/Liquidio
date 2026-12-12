@@ -7,7 +7,7 @@ import { formatPhp } from '../utils/format'
 import MeterBar from '../components/charts/MeterBar.vue'
 import MonthlySpendChart from '../components/charts/MonthlySpendChart.vue'
 import LineChart from '../components/charts/LineChart.vue'
-import { formatCompactPhp } from '../utils/format'
+import { formatCompactPhp, formatDate } from '../utils/format'
 import '../components/charts/viz.css'
 
 const route = useRoute()
@@ -144,7 +144,7 @@ function lineStatus(pct, used, allotted) {
             <span class="burn-fig">{{ burn.elapsed.toFixed(1) }}%</span>
           </div>
           <p class="small muted">
-            {{ summary.start_date }} → {{ summary.end_date }}.
+            {{ formatDate(summary.start_date) }} – {{ formatDate(summary.end_date) }}.
             <template v-if="burn.ahead > 10">Spending is running {{ burn.ahead.toFixed(0) }} points ahead of the timeline.</template>
             <template v-else-if="burn.ahead < -25">Spending is {{ (-burn.ahead).toFixed(0) }} points behind the timeline.</template>
             <template v-else>Spending is roughly in step with the timeline.</template>
@@ -185,7 +185,7 @@ function lineStatus(pct, used, allotted) {
         <h3>Spending vs. even pace</h3>
         <p class="small muted mb-sm">
           Cumulative spending (DOST + CIT-U) against a steady pace that uses the full approved budget
-          of ₱{{ formatPhp(burnUp.budget) }} by {{ summary.end_date }}. Above the grey line means spending faster than the timeline.
+          of ₱{{ formatPhp(burnUp.budget) }} by {{ formatDate(summary.end_date) }}. Above the grey line means spending faster than the timeline.
         </p>
         <LineChart
           :labels="burnUp.labels"

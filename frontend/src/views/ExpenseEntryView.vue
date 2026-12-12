@@ -5,12 +5,11 @@ import { useRoute, useRouter } from 'vue-router'
 import { apiFetch, apiJson } from '../services/api'
 import { prepareReceiptUpload } from '../utils/image'
 import { useAuthStore } from '../stores/auth'
-import { formatPhp, FUNDING_LABELS, STATUS_LABELS } from '../utils/format'
+import { formatPhp, formatDate, FUNDING_LABELS, STATUS_LABELS } from '../utils/format'
 import ManualExpenseModal from '../components/ManualExpenseModal.vue'
 import ExpenseValidationBanner from '../components/ExpenseValidationBanner.vue'
 import ExpenseDetailDrawer from '../components/ExpenseDetailDrawer.vue'
 import DriveLinkBadge from '../components/DriveLinkBadge.vue'
-import WorkflowSteps from '../components/WorkflowSteps.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -34,6 +33,7 @@ const attachFor = ref(null)
 const canEncode = computed(() => authStore.hasRole('ENCODER', 'ADMIN'))
 const selectedProject = computed(() => projects.value.find(p => p.id === selectedProjectId.value) || null)
 const returnedCount = computed(() => expenses.value.filter(e => e.status === 'RETURNED').length)
+const listTotal = computed(() => expenses.value.reduce((sum, e) => sum + Number(e.total_amount || 0), 0))
 
 async function fetchProjects() {
   try {
@@ -149,14 +149,14 @@ onMounted(() => {
         </template>
       </div>
     </div>
-    <WorkflowSteps :current="2" />
 
     <div v-if="errorMessage" class="alert alert-error">{{ errorMessage }}</div>
     <div v-if="selectedProjectId && lineItems.length === 0 && !isLoading" class="alert alert-warn">
       This project has no line-item budgets yet. Configure line-item budgets before encoding expenses.
     </div>
-    <div v-if="returnedCount && !statusFilter" class="alert alert-warn">
-      {{ returnedCount }} expense(s) were returned by the approver. Open them to see the comment and resubmit.
+    <div v-if="returnedCount && !statusFilter" class="alert alert-warn returned-alert">
+      <span>{{ returnedCount }} {{ returnedCount === 1 ? 'expense was' : 'expenses were' }} returned by the approver. Open each one to read the comment, fix it and resubmit.</span>
+      <button type="button" class="btn btn-sm" @click="statusFilter = 'RETURNED'">Show {{ returnedCount }} returned</button>
     </div>
 
     <ExpenseValidationBanner
@@ -175,7 +175,13 @@ onMounted(() => {
         </div>
       </div>
       <div v-if="isLoading && expenses.length === 0" class="empty">Loading expenses…</div>
-      <div v-else-if="expenses.length === 0" class="empty">No expenses here yet.</div>
+      <div v-else-if="expenses.length === 0" class="empty">
+        <template v-if="statusFilter">No {{ STATUS_LABELS[statusFilter].toLowerCase() }} expenses in {{ selectedProject?.project_code }}.</template>
+        <template v-else>
+          <p>No receipts recorded for {{ selectedProject?.project_code || 'this project' }} yet.</p>
+          <button v-if="canEncode && lineItems.length" type="button" class="btn btn-primary" @click="goScan">Scan your first receipt</button>
+        </template>
+      </div>
       <div v-else class="table-wrap" :style="{ opacity: isLoading ? 0.6 : 1 }">
         <table class="data-table">
           <thead>
@@ -194,7 +200,7 @@ onMounted(() => {
           </thead>
           <tbody>
             <tr v-for="exp in expenses" :key="exp.id" class="clickable" @click="detailId = exp.id">
-              <td>{{ exp.expense_date }}</td>
+              <td class="nowrap">{{ formatDate(exp.expense_date) }}</td>
               <td>{{ exp.or_number || '—' }}</td>
               <td>{{ exp.vendor_name || '(blank)' }}</td>
               <td class="small">{{ exp.description || '—' }}</td>
@@ -217,6 +223,13 @@ onMounted(() => {
               </td>
             </tr>
           </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="5">{{ expenses.length }} {{ expenses.length === 1 ? 'expense' : 'expenses' }}{{ statusFilter ? ` · ${STATUS_LABELS[statusFilter].toLowerCase()}` : '' }}</td>
+              <td class="num">₱{{ formatPhp(listTotal) }}</td>
+              <td colspan="4"></td>
+            </tr>
+          </tfoot>
         </table>
       </div>
     </div>
@@ -245,4 +258,8 @@ onMounted(() => {
 <style scoped>
 .list-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.75rem; }
 .list-head h3 { margin: 0; }
+.returned-alert { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.nowrap { white-space: nowrap; }
+tfoot td { padding: 10px 12px; border-top: 1px solid var(--rule-strong); font-weight: 600; font-size: var(--fs-sm); }
+.empty p { margin: 0 0 var(--s3); }
 </style>

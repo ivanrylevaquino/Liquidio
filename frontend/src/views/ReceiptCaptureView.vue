@@ -193,7 +193,7 @@ function cancel() {
           :confidence="confidence"
           :receipt-image-id="scan.receipt.id"
           :encoding-started-at="startedAt"
-          submit-label="Confirm & Save"
+          submit-label="Confirm and save"
           @saved="onSaved"
           @cancel="cancel"
         />

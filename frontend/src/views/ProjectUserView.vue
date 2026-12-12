@@ -3,7 +3,7 @@ import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore, ROLE_LABELS } from '../stores/auth'
 import { apiFetch } from '../services/api'
-import WorkflowSteps from '../components/WorkflowSteps.vue'
+import { formatDate } from '../utils/format'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -37,6 +37,8 @@ const userForm = ref({
   role: 'ENCODER'
 })
 const isAdmin = computed(() => authStore.hasRole('ADMIN'))
+// Short role names for this screen; the form hint explains what each role does
+const ROLE_SHORT = { ENCODER: 'Encoder', APPROVER: 'Approver', ADMIN: 'Admin' }
 
 const activeUserCount = computed(() => users.value.filter(u => u.is_active).length)
 
@@ -180,7 +182,7 @@ onMounted(async () => {
     <div class="page-head head-row">
       <div>
         <h2>{{ isAdmin ? 'Projects & users' : 'Projects' }}</h2>
-        <p class="subtitle">{{ isAdmin ? 'Configure research projects and institutional user accounts' : 'Research projects you can encode and report on' }}</p>
+        <p class="subtitle">{{ isAdmin ? 'DOST research projects, their budgets and who can sign in' : 'Research projects you can encode and report on' }}</p>
       </div>
 
       <div class="tab-controls">
@@ -201,7 +203,6 @@ onMounted(async () => {
         </button>
       </div>
     </div>
-    <WorkflowSteps :current="1" />
 
     <!-- Alert Banners -->
     <div v-if="errorMessage" class="alert alert-error">
@@ -225,31 +226,31 @@ onMounted(async () => {
         <h3>New project</h3>
         <form @submit.prevent="handleCreateProject" class="grid-form">
           <div class="form-group">
-            <label>Project Code *</label>
+            <label>Project code *</label>
             <input v-model="projectForm.project_code" placeholder="e.g. DOST-CITU-2026-01" required />
           </div>
           <div class="form-group">
-            <label>Funding Agency *</label>
+            <label>Funding agency *</label>
             <input v-model="projectForm.funding_agency" placeholder="DOST" required />
           </div>
           <div class="form-group full-width">
-            <label>Project Title *</label>
+            <label>Project title *</label>
             <input v-model="projectForm.title" placeholder="Full research project title" required />
           </div>
           <div class="form-group">
-            <label>Start Date *</label>
+            <label>Start date *</label>
             <input type="date" v-model="projectForm.start_date" required />
           </div>
           <div class="form-group">
-            <label>End Date *</label>
+            <label>End date *</label>
             <input type="date" v-model="projectForm.end_date" required />
           </div>
           <div class="form-group">
-            <label>Approved DOST Budget (PHP) *</label>
+            <label>Approved DOST budget (PHP) *</label>
             <input type="number" step="0.01" min="0" v-model="projectForm.total_dost_budget" required />
           </div>
           <div class="form-group">
-            <label>CIT-U Counterpart Budget (PHP) *</label>
+            <label>CIT-U counterpart budget (PHP) *</label>
             <input type="number" step="0.01" min="0" v-model="projectForm.total_citu_budget" required />
           </div>
           <div class="full-width form-actions">
@@ -266,8 +267,8 @@ onMounted(async () => {
               <th>Project code</th>
               <th>Title</th>
               <th>Timeline</th>
-              <th>DOST Budget</th>
-              <th>CIT-U Budget</th>
+              <th class="text-right">DOST budget (PHP)</th>
+              <th class="text-right">CIT-U budget (PHP)</th>
               <th class="text-center">Action</th>
             </tr>
           </thead>
@@ -275,11 +276,11 @@ onMounted(async () => {
             <tr v-for="p in projects" :key="p.id">
               <td><span class="code-badge">{{ p.project_code }}</span></td>
               <td class="font-bold">{{ p.title }}</td>
-              <td class="text-sm text-muted">{{ p.start_date }} &rarr; {{ p.end_date }}</td>
+              <td class="text-sm text-muted">{{ formatDate(p.start_date) }} – {{ formatDate(p.end_date) }}</td>
               <td class="text-right">{{ formatPHP(p.total_dost_budget) }}</td>
               <td class="text-right">{{ formatPHP(p.total_citu_budget) }}</td>
               <td class="text-center">
-                <button @click="goToBudgetConfig(p.id)" class="btn-lib" title="Configure Approved Line-Item Budget">
+                <button @click="goToBudgetConfig(p.id)" class="btn-lib" title="Set the approved line-item budget">
                   Set up budget
                 </button>
               </td>
@@ -311,7 +312,7 @@ onMounted(async () => {
             <input v-model="userForm.username" placeholder="e.g. jdelacruz" required minlength="3" />
           </div>
           <div class="form-group">
-            <label>Full Name *</label>
+            <label>Full name *</label>
             <input v-model="userForm.full_name" placeholder="e.g. Juan Dela Cruz" required />
           </div>
           <div class="form-group">
@@ -325,7 +326,7 @@ onMounted(async () => {
           <div class="form-group">
             <label>Role *</label>
             <select v-model="userForm.role" required>
-              <option v-for="(label, value) in ROLE_LABELS" :key="value" :value="value">{{ label }}</option>
+              <option v-for="(label, value) in ROLE_SHORT" :key="value" :value="value">{{ label }}</option>
             </select>
           </div>
           <div class="full-width form-actions">
@@ -359,7 +360,7 @@ onMounted(async () => {
                   @change="handleRoleChange(u, $event.target.value)"
                   :aria-label="`Role of ${u.username}`"
                 >
-                  <option v-for="(label, value) in ROLE_LABELS" :key="value" :value="value">{{ value }}</option>
+                  <option v-for="(label, value) in ROLE_SHORT" :key="value" :value="value">{{ label }}</option>
                 </select>
               </td>
               <td>
@@ -400,6 +401,7 @@ onMounted(async () => {
   gap: var(--s2);
 }
 .tab-btn {
+  min-height: 40px;
   padding: 0.4rem 0.8rem;
   font-size: var(--fs-sm);
   font-weight: 500;
@@ -429,6 +431,7 @@ onMounted(async () => {
   color: var(--ink);
 }
 .btn-lib {
+  min-height: 40px;
   background: var(--paper);
   color: var(--maroon);
   border: 1px solid var(--rule-strong);
@@ -503,6 +506,7 @@ onMounted(async () => {
   color: var(--bad);
 }
 .btn-danger-sm {
+  min-height: 40px;
   background: var(--paper);
   color: var(--bad);
   border: 1px solid var(--bad);

@@ -53,7 +53,7 @@ body { font-family: var(--font); background: var(--canvas); color: var(--ink); l
 .btn-danger:hover:not(:disabled) { background: var(--bad); filter: brightness(0.92); }
 .btn-link { background: transparent; border: none; color: var(--maroon); padding: 0.2rem 0.3rem; min-height: 0; }
 .btn-link:hover:not(:disabled) { background: transparent; text-decoration: underline; }
-.btn-sm { padding: 0 0.7rem; min-height: 30px; font-size: 0.8rem; }
+.btn-sm { padding: 0 0.7rem; min-height: 40px; font-size: 0.8rem; }
 
 .input, .select, .textarea {
   padding: 0.55rem 0.7rem; min-height: 38px; border: 1px solid var(--rule-strong); border-radius: var(--radius); font-size: 0.9rem;
@@ -99,7 +99,7 @@ body { font-family: var(--font); background: var(--canvas); color: var(--ink); l
 .status-LIQUIDATED { background: var(--slate-tint); color: var(--slate); }
 
 .tabs { display: flex; gap: 0.35rem; flex-wrap: wrap; border-bottom: 1px solid var(--rule); }
-.tab { padding: 0.4rem 0.8rem; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; border-radius: 0; background: transparent; color: var(--ink-2); font-weight: 500; font-size: 0.85rem; cursor: pointer; }
+.tab { min-height: 40px; padding: 0.4rem 0.8rem; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; border-radius: 0; background: transparent; color: var(--ink-2); font-weight: 500; font-size: 0.85rem; cursor: pointer; }
 .tab:hover { color: var(--maroon); }
 .tab.active { color: var(--maroon); border-bottom-color: var(--maroon); font-weight: 600; }
 
@@ -107,7 +107,7 @@ body { font-family: var(--font); background: var(--canvas); color: var(--ink); l
 .modal { width: 100%; max-width: 760px; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 1.4rem; }
 .modal-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--rule); padding-bottom: 0.7rem; margin-bottom: 1rem; }
 .modal-head h3 { color: var(--ink); margin: 0; }
-.icon-btn { background: transparent; border: none; font-size: 1.4rem; line-height: 1; color: var(--muted); cursor: pointer; }
+.icon-btn { min-width: 40px; min-height: 40px; background: transparent; border: none; font-size: 1.4rem; line-height: 1; color: var(--muted); cursor: pointer; }
 
 .drawer-backdrop { position: fixed; inset: 0; background: rgba(28, 25, 23, 0.35); z-index: 40; display: flex; justify-content: flex-end; }
 .drawer { width: min(860px, 100%); height: 100%; overflow-y: auto; background: var(--canvas); padding: 1.25rem; display: flex; flex-direction: column; gap: 0.9rem; }

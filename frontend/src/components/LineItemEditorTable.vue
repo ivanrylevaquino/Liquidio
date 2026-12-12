@@ -201,6 +201,7 @@ function formatPHP(amount) {
   margin: 0;
 }
 .btn-primary-sm {
+  min-height: 40px;
   background: var(--maroon);
   color: var(--paper);
   border: none;
@@ -249,6 +250,7 @@ function formatPHP(amount) {
   font-size: 0.85rem;
 }
 .btn-save {
+  min-height: 40px;
   background: var(--ok);
   color: var(--paper);
   border: none;
@@ -310,6 +312,7 @@ function formatPHP(amount) {
   font-weight: 600;
 }
 .btn-edit {
+  min-height: 40px;
   background: var(--rule);
   border: 1px solid var(--rule-strong);
   padding: 0.25rem 0.6rem;
@@ -353,6 +356,7 @@ function formatPHP(amount) {
   justify-content: center;
 }
 .btn-save-sm {
+  min-height: 40px;
   background: var(--ok);
   color: white;
   border: none;
@@ -362,6 +366,7 @@ function formatPHP(amount) {
   cursor: pointer;
 }
 .btn-cancel-sm {
+  min-height: 40px;
   background: var(--muted);
   color: white;
   border: none;

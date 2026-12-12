@@ -3,8 +3,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { apiJson, downloadFile, startKpiTimer } from '../services/api'
-import { formatPhp, formatDateTime } from '../utils/format'
-import WorkflowSteps from '../components/WorkflowSteps.vue'
+import { formatPhp, formatDate, formatDateTime } from '../utils/format'
 
 const router = useRouter()
 const route = useRoute()
@@ -119,7 +118,6 @@ async function download(report, format) {
         <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.project_code }} — {{ p.title }}</option>
       </select>
     </div>
-    <WorkflowSteps :current="4" />
 
     <div v-if="error" class="alert alert-error">{{ error }}</div>
 
@@ -158,7 +156,7 @@ async function download(report, format) {
           <tbody>
             <tr v-for="e in eligible" :key="e.expense_id" :class="{ selected: selected.includes(e.expense_id) }">
               <td><input type="checkbox" :value="e.expense_id" v-model="selected" :aria-label="`Include expense ${e.expense_id}`" /></td>
-              <td>{{ e.expense_date }}</td>
+              <td class="nowrap">{{ formatDate(e.expense_date) }}</td>
               <td>{{ e.vendor_name || '(blank)' }}<div class="small muted">{{ e.description }}</div></td>
               <td>{{ e.or_number || '—' }}</td>
               <td>{{ e.line_items }}</td>
@@ -169,7 +167,7 @@ async function download(report, format) {
                 <span v-else class="small muted">{{ e.receipt_ids.length ? 'Not on Drive yet' : 'No receipt' }}</span>
               </td>
               <td>
-                <span v-if="e.compliant" class="badge badge-ok">{{ e.invalid_override_reason ? 'Override approved' : 'OK' }}</span>
+                <span v-if="e.compliant" class="badge badge-ok">{{ e.invalid_override_reason ? 'Override approved' : 'Compliant' }}</span>
                 <span v-else class="badge badge-flag" :title="e.problems.join('; ')">{{ e.problems[0] }}</span>
               </td>
             </tr>
@@ -179,11 +177,11 @@ async function download(report, format) {
 
       <div v-if="problems.length" class="alert alert-error mt-md">
         Deselect these items or get an approver override first:
-        <ul><li v-for="p in problems" :key="p.expense_id">#{{ p.expense_id }} {{ p.vendor_name }} — {{ p.problems.join('; ') }}</li></ul>
+        <ul><li v-for="p in problems" :key="p.expense_id">{{ p.vendor_name || 'No vendor' }}{{ p.or_number ? `, OR ${p.or_number}` : '' }} ({{ formatDate(p.expense_date) }}) — {{ p.problems.join('; ') }}</li></ul>
       </div>
 
       <div class="summary-bar">
-        <span>{{ chosen.length }} item(s)</span>
+        <span>{{ chosen.length }} {{ chosen.length === 1 ? 'expense' : 'expenses' }}</span>
         <span>DOST claim <strong>₱{{ formatPhp(totalDost) }}</strong></span>
         <span>CIT-U annex <strong>₱{{ formatPhp(totalCitu) }}</strong></span>
         <button type="button" class="btn btn-primary" :disabled="generating || !chosen.length || problems.length > 0" @click="generate">
@@ -200,7 +198,7 @@ async function download(report, format) {
         <tbody>
           <tr v-for="r in reports" :key="r.id">
             <td><router-link :to="`/reports/${r.id}`">{{ r.report_number }}</router-link></td>
-            <td>{{ r.period_start }} → {{ r.period_end }}</td>
+            <td class="nowrap">{{ formatDate(r.period_start) }} – {{ formatDate(r.period_end) }}</td>
             <td class="num">{{ formatPhp(r.total_disbursed_dost) }}</td>
             <td class="num">{{ formatPhp(r.total_citu_counterpart) }}</td>
             <td class="small">{{ formatDateTime(r.generated_at) }} · {{ r.generated_by }}</td>
@@ -218,4 +216,5 @@ async function download(report, format) {
 <style scoped>
 .summary-bar { display: flex; gap: 1.2rem; align-items: center; justify-content: flex-end; flex-wrap: wrap; margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--border); font-size: 0.9rem; }
 .mt-md { margin-top: 0.7rem; }
+.nowrap { white-space: nowrap; }
 </style>

@@ -46,7 +46,7 @@ function onSaved(data) {
         :initial="initial"
         :expense-id="expense ? expense.id : null"
         :encoding-started-at="startedAt"
-        :submit-label="expense ? 'Save & Resubmit' : 'Save Expense'"
+        :submit-label="expense ? 'Save and resubmit' : 'Save expense'"
         @saved="onSaved"
         @cancel="emit('close')"
       />

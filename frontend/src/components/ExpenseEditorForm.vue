@@ -18,7 +18,7 @@ const props = defineProps({
   receiptImageId: { type: Number, default: null },
   expenseId: { type: Number, default: null },
   encodingStartedAt: { type: String, default: null },
-  submitLabel: { type: String, default: 'Save Expense' }
+  submitLabel: { type: String, default: 'Save expense' }
 })
 const emit = defineEmits(['saved', 'cancel'])
 

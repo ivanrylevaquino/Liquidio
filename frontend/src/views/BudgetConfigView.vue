@@ -5,7 +5,6 @@ import { apiFetch } from '../services/api'
 import { useAuthStore } from '../stores/auth'
 import BudgetSummaryCard from '../components/BudgetSummaryCard.vue'
 import LineItemEditorTable from '../components/LineItemEditorTable.vue'
-import WorkflowSteps from '../components/WorkflowSteps.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -89,7 +88,7 @@ async function handleAddItem(payload) {
     if (!res.ok) {
       throw new Error(data.detail || 'Failed to save line item.')
     }
-    successMessage.value = `Line item '${data.line_item.item_code}' added successfully.`
+    successMessage.value = `Line item ${data.line_item.item_code} added.`
     await loadProjectBudget()
   } catch (err) {
     errorMessage.value = err.message
@@ -108,7 +107,7 @@ async function handleUpdateItem({ id, payload }) {
     if (!res.ok) {
       throw new Error(data.detail || 'Failed to update line item.')
     }
-    successMessage.value = `Line item '${data.line_item.item_code}' updated successfully.`
+    successMessage.value = `Line item ${data.line_item.item_code} saved.`
     await loadProjectBudget()
   } catch (err) {
     errorMessage.value = err.message
@@ -133,12 +132,11 @@ onMounted(() => {
         <label for="project-select">Project</label>
         <select id="project-select" v-model="selectedProjectId" class="project-select">
           <option v-for="p in projects" :key="p.id" :value="p.id">
-            [{{ p.project_code }}] {{ p.title }}
+            {{ p.project_code }} — {{ p.title }}
           </option>
         </select>
       </div>
     </div>
-    <WorkflowSteps :current="1" />
 
     <!-- Alert Banners -->
     <div v-if="errorMessage" class="alert alert-error">
@@ -168,7 +166,7 @@ onMounted(() => {
     </div>
 
     <div v-else-if="projects.length === 0" class="empty-prompt">
-      <p>No projects found. Please create a project first under <router-link to="/projects">Projects &amp; users</router-link>.</p>
+      <p>No projects yet. Add one in <router-link to="/projects">Projects &amp; users</router-link>, then set its line-item budget here.</p>
     </div>
   </div>
 </template>
