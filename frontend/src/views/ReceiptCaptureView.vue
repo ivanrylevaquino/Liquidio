@@ -211,7 +211,11 @@ function cancel() {
 .review { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 1rem; align-items: start; }
 .raw { margin-top: 0.6rem; }
 .raw pre { white-space: pre-wrap; font-size: 0.75rem; background: #f8fafc; padding: 0.5rem; border-radius: 6px; max-height: 220px; overflow: auto; }
-@media (max-width: 900px) { .review { grid-template-columns: 1fr; } }
+@media (max-width: 900px) {
+  .review { grid-template-columns: 1fr; }
+  /* keep the form reachable: viewer height is an inline style, so override it */
+  .review :deep(.viewer-stage) { height: 45vh !important; max-height: 45vh; }
+}
 .toolbar-center { justify-content: center; }
 .mb-md { margin-bottom: 0.6rem; }
 </style>

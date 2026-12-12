@@ -187,26 +187,26 @@ onMounted(() => {
           <thead>
             <tr>
               <th>Date</th>
-              <th>OR / Invoice</th>
+              <th class="hide-sm">OR / Invoice</th>
               <th>Vendor</th>
-              <th>Particulars</th>
-              <th>Funding</th>
+              <th class="hide-sm">Particulars</th>
+              <th class="hide-sm">Funding</th>
               <th class="num">Amount (PHP)</th>
-              <th>Receipt</th>
+              <th class="hide-sm">Receipt</th>
               <th>Compliance</th>
               <th>Status</th>
               <th></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="exp in expenses" :key="exp.id" class="clickable" @click="detailId = exp.id">
+            <tr v-for="exp in expenses" :key="exp.id" class="clickable" tabindex="0" @click="detailId = exp.id" @keydown.enter.self="detailId = exp.id">
               <td class="nowrap">{{ formatDate(exp.expense_date) }}</td>
-              <td>{{ exp.or_number || '—' }}</td>
+              <td class="hide-sm">{{ exp.or_number || '—' }}</td>
               <td>{{ exp.vendor_name || '(blank)' }}</td>
-              <td class="small">{{ exp.description || '—' }}</td>
-              <td class="small">{{ fundingText(exp) }}</td>
+              <td class="small hide-sm">{{ exp.description || '—' }}</td>
+              <td class="small hide-sm">{{ fundingText(exp) }}</td>
               <td class="num">{{ formatPhp(exp.total_amount) }}</td>
-              <td @click.stop>
+              <td class="hide-sm" @click.stop>
                 <DriveLinkBadge v-if="exp.receipts.length" :url="liveReceipt(exp)?.gdrive_view_url" :status="(liveReceipt(exp) || exp.receipts[0]).storage_status" />
                 <button v-if="canEncode && !liveReceipt(exp) && !['LIQUIDATED', 'REJECTED'].includes(exp.status)" type="button" class="btn btn-sm" @click="pickPhoto(exp)">Attach photo</button>
                 <span v-else-if="!exp.receipts.length" class="muted small">None</span>
@@ -225,9 +225,11 @@ onMounted(() => {
           </tbody>
           <tfoot>
             <tr>
-              <td colspan="5">{{ expenses.length }} {{ expenses.length === 1 ? 'expense' : 'expenses' }}{{ statusFilter ? ` · ${STATUS_LABELS[statusFilter].toLowerCase()}` : '' }}</td>
+              <td colspan="5" class="hide-sm">{{ expenses.length }} {{ expenses.length === 1 ? 'expense' : 'expenses' }}{{ statusFilter ? ` · ${STATUS_LABELS[statusFilter].toLowerCase()}` : '' }}</td>
+              <td colspan="2" class="show-sm">{{ expenses.length }} {{ expenses.length === 1 ? 'expense' : 'expenses' }}</td>
               <td class="num">₱{{ formatPhp(listTotal) }}</td>
-              <td colspan="4"></td>
+              <td colspan="4" class="hide-sm"></td>
+              <td colspan="3" class="show-sm"></td>
             </tr>
           </tfoot>
         </table>
@@ -261,5 +263,7 @@ onMounted(() => {
 .returned-alert { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); flex-wrap: wrap; }
 .nowrap { white-space: nowrap; }
 tfoot td { padding: 10px 12px; border-top: 1px solid var(--rule-strong); font-weight: 600; font-size: var(--fs-sm); }
+.show-sm { display: none; }
+@media (max-width: 640px) { .hide-sm { display: none; } .show-sm { display: table-cell; } }
 .empty p { margin: 0 0 var(--s3); }
 </style>
