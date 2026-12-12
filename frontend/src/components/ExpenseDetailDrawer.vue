@@ -28,14 +28,28 @@ const busy = ref(false)
 const receiptIndex = ref(0)
 const confirmingReject = ref(false)
 const titleEl = ref(null)
+const drawerEl = ref(null)
 let opener = null
 
 function focusTitle() { nextTick(() => titleEl.value?.focus()) }
 // Escape closes the drawer; capture + stopImmediatePropagation keeps App.vue's mobile-menu handler from also firing
 function onEscape(e) {
+  if (e.key === 'Tab') return trapTab(e)
   if (e.key !== 'Escape') return
   e.stopImmediatePropagation()
   emit('close')
+}
+// Keep Tab / Shift+Tab inside the open panel (aria-modal)
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+function trapTab(e) {
+  const root = drawerEl.value
+  if (!root) return
+  const items = [...root.querySelectorAll(FOCUSABLE)].filter(el => el.offsetParent !== null)
+  if (!items.length) return
+  const first = items[0], last = items[items.length - 1]
+  const inside = root.contains(document.activeElement)
+  if (e.shiftKey && (document.activeElement === first || !inside)) { e.preventDefault(); last.focus() }
+  else if (!e.shiftKey && (document.activeElement === last || !inside)) { e.preventDefault(); first.focus() }
 }
 onMounted(() => {
   opener = document.activeElement
@@ -139,7 +153,7 @@ function describe(log) {
 
 <template>
   <div class="drawer-backdrop" @click.self="emit('close')">
-    <aside class="drawer" role="dialog" aria-modal="true" aria-label="Expense details">
+    <aside ref="drawerEl" class="drawer" role="dialog" aria-modal="true" aria-label="Expense details">
       <div class="head">
         <h3 ref="titleEl" tabindex="-1">{{ title }}</h3>
         <button type="button" class="icon-btn" @click="emit('close')" aria-label="Close">&times;</button>

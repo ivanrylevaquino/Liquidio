@@ -121,6 +121,7 @@ function requestRoleChange(user, event) {
   const el = event.target
   if (el.value === user.role) return
   if (pendingRole.value) cancelRoleChange()
+  pendingDeactivate.value = null
   errorMessage.value = ''
   successMessage.value = ''
   pendingRole.value = { user, role: el.value, el }
@@ -166,9 +167,18 @@ async function handleDeactivateUser(user) {
     successMessage.value = ''
     return
   }
-  if (!confirm(`Are you sure you want to deactivate user '${user.username}'?`)) {
-    return
-  }
+  if (pendingRole.value) cancelRoleChange()
+  errorMessage.value = ''
+  successMessage.value = ''
+  pendingDeactivate.value = user
+}
+
+const pendingDeactivate = ref(null)
+
+async function confirmDeactivate() {
+  const user = pendingDeactivate.value
+  pendingDeactivate.value = null
+  if (!user) return
   errorMessage.value = ''
   successMessage.value = ''
   try {
@@ -245,6 +255,13 @@ onMounted(async () => {
       <span class="confirm-actions">
         <button type="button" class="btn btn-primary" @click="confirmRoleChange">Confirm</button>
         <button type="button" class="btn" @click="cancelRoleChange">Cancel</button>
+      </span>
+    </div>
+    <div v-if="pendingDeactivate" class="alert alert-warn" role="alertdialog" aria-label="Confirm deactivation">
+      <span>Deactivate {{ pendingDeactivate.username }}? They won't be able to sign in, and the app can't turn the account back on.</span>
+      <span class="confirm-actions">
+        <button type="button" class="btn btn-danger" @click="confirmDeactivate">Deactivate</button>
+        <button type="button" class="btn" @click="pendingDeactivate = null">Cancel</button>
       </span>
     </div>
 

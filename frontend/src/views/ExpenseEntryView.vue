@@ -214,7 +214,10 @@ onMounted(() => {
               <td class="hide-sm">
                 <span class="badge" :class="exp.is_valid_receipt ? 'badge-ok' : 'badge-flag'">{{ exp.is_valid_receipt ? 'Compliant' : 'Flagged' }}</span>
               </td>
-              <td><span class="badge" :class="`status-${exp.status}`">{{ STATUS_LABELS[exp.status] }}</span></td>
+              <td>
+                <span class="badge" :class="`status-${exp.status}`">{{ STATUS_LABELS[exp.status] }}</span>
+                <span v-if="!exp.is_valid_receipt" class="badge badge-flag flag-sm">Flagged</span>
+              </td>
               <td class="hide-sm" @click.stop>
                 <button
                   v-if="canEncode && ['PENDING_REVIEW', 'RETURNED'].includes(exp.status) && (exp.encoded_by_id === authStore.user?.id || authStore.hasRole('ADMIN'))"
@@ -263,10 +266,11 @@ onMounted(() => {
 .returned-alert { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); flex-wrap: wrap; }
 .nowrap { white-space: nowrap; }
 tfoot td { padding: 10px 12px; border-top: 1px solid var(--rule-strong); font-weight: 600; font-size: var(--fs-sm); }
-.show-sm { display: none; }
+.show-sm, .flag-sm { display: none; }
 @media (max-width: 640px) {
   .hide-sm { display: none; }
   .show-sm { display: table-cell; }
+  .flag-sm { display: inline-block; margin-top: 4px; }
   .card:has(table) { padding-left: var(--s3); padding-right: var(--s3); }
   table th, table td { padding-left: 6px; padding-right: 6px; }
   table th, table td.nowrap:not(.num) { white-space: normal; }
