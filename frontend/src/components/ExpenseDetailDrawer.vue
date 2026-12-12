@@ -4,7 +4,7 @@
 import { ref, computed, watch } from 'vue'
 import { apiJson } from '../services/api'
 import { useAuthStore } from '../stores/auth'
-import { formatPhp, formatDateTime, FUNDING_LABELS, STATUS_LABELS } from '../utils/format'
+import { formatPhp, formatDate, formatDateTime, FUNDING_LABELS } from '../utils/format'
 import ReceiptViewer from './ReceiptViewer.vue'
 import ReceiptComplianceCard from './ReceiptComplianceCard.vue'
 import DriveLinkBadge from './DriveLinkBadge.vue'
@@ -43,6 +43,13 @@ const statusPath = computed(() => {
   return [{ label: 'Recorded', note: '', state: 'done' }, review, last]
 })
 const ownExpense = computed(() => expense.value?.encoded_by_id === authStore.user?.id)
+// Title the drawer by what the reviewer recognises on paper: vendor, amount, OR number
+const title = computed(() => {
+  const e = expense.value
+  if (!e || !e.vendor_name) return `Expense #${props.expenseId}`
+  return [e.vendor_name, `₱${formatPhp(e.total_amount)}`, e.or_number ? `OR ${e.or_number}` : null].filter(Boolean).join(' · ')
+})
+const PAYOR_LABELS = { INSTITUTION: 'billed to CIT-U', PERSONAL: 'billed to a person', BLANK: 'payor left blank' }
 
 async function load() {
   if (!props.expenseId) return
@@ -105,7 +112,7 @@ function describe(log) {
   <div class="drawer-backdrop" @click.self="emit('close')">
     <aside class="drawer" role="dialog" aria-modal="true" aria-label="Expense details">
       <div class="head">
-        <h3>Expense #{{ expenseId }}</h3>
+        <h3>{{ title }}</h3>
         <button type="button" class="icon-btn" @click="emit('close')" aria-label="Close">&times;</button>
       </div>
       <div v-if="error" class="alert alert-error">{{ error }}</div>
@@ -130,7 +137,6 @@ function describe(log) {
 
           <div class="card">
             <div class="toolbar mb-md">
-              <span class="badge" :class="`status-${expense.status}`">{{ STATUS_LABELS[expense.status] }}</span>
               <span class="badge" :class="expense.is_valid_receipt ? 'badge-ok' : 'badge-flag'">{{ expense.is_valid_receipt ? 'Compliant' : 'Flagged' }}</span>
               <span v-if="expense.invalid_override_reason" class="badge badge-warn">Override approved</span>
             </div>
@@ -142,13 +148,13 @@ function describe(log) {
               </li>
             </ol>
             <dl class="kv">
-              <dt>Date</dt><dd>{{ expense.expense_date }}</dd>
+              <dt>Date</dt><dd>{{ formatDate(expense.expense_date) }}</dd>
               <dt>Total</dt><dd><strong>₱{{ formatPhp(expense.total_amount) }}</strong></dd>
               <dt>OR / invoice</dt><dd>{{ expense.or_number || '—' }}</dd>
               <dt>Vendor</dt><dd>{{ expense.vendor_name || '(blank)' }}</dd>
               <dt>TIN</dt><dd>{{ expense.vendor_tin || '—' }}</dd>
               <dt>Address</dt><dd>{{ expense.vendor_address || '—' }}</dd>
-              <dt>Payor</dt><dd>{{ expense.payor_name || '(blank)' }} · {{ expense.payor_type }}</dd>
+              <dt>Payor</dt><dd>{{ expense.payor_name || '(blank)' }} · {{ PAYOR_LABELS[expense.payor_type] || expense.payor_type }}</dd>
               <dt>Particulars</dt><dd>{{ expense.description || '—' }}</dd>
               <dt>Paper file</dt><dd>{{ expense.paper_file_ref || '—' }}</dd>
               <dt>Encoded by</dt><dd>{{ expense.encoded_by_name }} · {{ formatDateTime(expense.created_at) }}</dd>
@@ -176,7 +182,7 @@ function describe(log) {
             </tbody>
           </table>
           <p v-if="expense.suggested_funding_source" class="small muted mt-sm">
-            Rule engine suggested: {{ FUNDING_LABELS[expense.suggested_funding_source] }}
+            Suggested by charging rule: {{ FUNDING_LABELS[expense.suggested_funding_source] }}
           </p>
         </div>
 
@@ -190,23 +196,7 @@ function describe(log) {
           </div>
         </div>
 
-        <div class="card" v-if="canReview">
-          <h3>Review</h3>
-          <div class="form-group">
-            <label for="rv-comment">Comment {{ '(required to return or reject)' }}</label>
-            <textarea id="rv-comment" class="textarea" rows="2" v-model="comment" :disabled="busy"></textarea>
-          </div>
-          <div v-if="!expense.is_valid_receipt" class="form-group mt-sm">
-            <label for="rv-override">Override justification (required to approve a flagged receipt, min. 10 characters)</label>
-            <textarea id="rv-override" class="textarea" rows="2" v-model="overrideReason" :disabled="busy"></textarea>
-          </div>
-          <div class="toolbar mt-md">
-            <button type="button" class="btn btn-success" :disabled="busy || (!expense.is_valid_receipt && overrideReason.trim().length < 10)" @click="act('approve')">Approve</button>
-            <button type="button" class="btn btn-warning" :disabled="busy" @click="act('return')">Return for revision</button>
-            <button type="button" class="btn btn-danger" :disabled="busy" @click="act('reject')">Reject</button>
-          </div>
-        </div>
-        <div v-else-if="review && expense.status === 'PENDING_REVIEW' && ownExpense" class="alert alert-info">
+        <div v-if="review && expense.status === 'PENDING_REVIEW' && ownExpense" class="alert alert-info">
           You encoded this expense, so another approver must review it.
         </div>
         <div v-if="!review && ['PENDING_REVIEW', 'RETURNED'].includes(expense.status) && (ownExpense || authStore.hasRole('ADMIN'))" class="toolbar">
@@ -223,6 +213,22 @@ function describe(log) {
             </li>
           </ul>
         </div>
+
+        <section v-if="canReview" class="review-bar" aria-label="Review this expense">
+          <div class="form-group">
+            <label for="rv-comment">Comment for the encoder <span class="muted">(required to return or reject)</span></label>
+            <textarea id="rv-comment" class="textarea" rows="2" v-model="comment" :disabled="busy"></textarea>
+          </div>
+          <div v-if="!expense.is_valid_receipt" class="form-group mt-sm">
+            <label for="rv-override">Why approve a flagged receipt? <span class="muted">(at least 10 characters)</span></label>
+            <textarea id="rv-override" class="textarea" rows="2" v-model="overrideReason" :disabled="busy"></textarea>
+          </div>
+          <div class="toolbar mt-md">
+            <button type="button" class="btn btn-primary" :disabled="busy || (!expense.is_valid_receipt && overrideReason.trim().length < 10)" @click="act('approve')">Approve</button>
+            <button type="button" class="btn" :disabled="busy" @click="act('return')">Return for revision</button>
+            <button type="button" class="btn btn-reject" :disabled="busy" @click="act('reject')">Reject</button>
+          </div>
+        </section>
       </template>
     </aside>
   </div>
@@ -243,7 +249,13 @@ function describe(log) {
 .sp-todo, .sp-off { color: var(--muted); }
 .sp-off { opacity: 0.7; }
 .head { display: flex; justify-content: space-between; align-items: center; }
-.head h3 { color: var(--primary); }
+.head h3 { color: var(--ink); font-size: 1.125rem; font-weight: 600; margin: 0; }
+.review-bar {
+  position: sticky; bottom: 0; z-index: 1; margin: 0 -1.25rem; padding: var(--s4) 1.25rem;
+  background: var(--paper); border-top: 1px solid var(--rule-strong); box-shadow: 0 -4px 12px rgba(40, 20, 15, .06);
+}
+.btn-reject { background: transparent; border-color: transparent; color: var(--bad); margin-left: auto; }
+.btn-reject:hover:not(:disabled) { background: var(--bad-tint); }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
 .history { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.85rem; }
 .history li { display: grid; grid-template-columns: 150px 1fr auto; gap: 0.6rem; }
