@@ -129,7 +129,7 @@ function fundingText(exp) {
           <thead>
             <tr>
               <th v-if="status === 'PENDING_REVIEW'"><input type="checkbox" :checked="allSelected" @change="toggleAll" aria-label="Select all compliant" /></th>
-              <th>Project</th>
+              <th v-if="!projectId">Project</th>
               <th>Date</th>
               <th>Vendor</th>
               <th>Particulars</th>
@@ -146,7 +146,7 @@ function fundingText(exp) {
               <td v-if="status === 'PENDING_REVIEW'" @click.stop>
                 <input type="checkbox" :value="e.id" v-model="selected" :disabled="!selectable.includes(e)" :aria-label="`Select expense ${e.id}`" />
               </td>
-              <td>{{ projectCode(e.project_id) }}</td>
+              <td v-if="!projectId" class="nowrap">{{ projectCode(e.project_id) }}</td>
               <td class="nowrap">{{ formatDate(e.expense_date) }}</td>
               <td>{{ e.vendor_name || '(blank)' }}</td>
               <td class="small particulars">{{ e.description || '—' }}</td>
