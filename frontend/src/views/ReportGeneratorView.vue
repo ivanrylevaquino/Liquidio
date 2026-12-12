@@ -192,7 +192,7 @@ async function download(report, format) {
       </div>
 
       <div v-if="confirming" class="alert alert-warn confirm-panel" role="alertdialog" aria-label="Confirm Form 3-A">
-        <span>Generate Form 3-A for {{ chosen.length }} {{ chosen.length === 1 ? 'expense' : 'expenses' }} (₱{{ formatPhp(totalDost + totalCitu) }})? They will be marked liquidated and can't be edited.</span>
+        <span>Generate Form 3-A for {{ chosen.length }} {{ chosen.length === 1 ? 'expense' : 'expenses' }} (₱{{ formatPhp(totalDost + totalCitu) }})? {{ chosen.length === 1 ? 'It' : 'They' }} will be marked liquidated and can't be edited.</span>
         <span class="toolbar">
           <button type="button" class="btn btn-primary" :disabled="generating" @click="generate">Confirm</button>
           <button type="button" class="btn" @click="confirming = false">Cancel</button>
