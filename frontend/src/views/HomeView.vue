@@ -78,7 +78,7 @@ function mineSummary(status, stampOf) {
   if (!list.length) return { count: 0, detail: '' }
   const total = list.reduce((sum, x) => sum + Number(x.total_amount || 0), 0)
   const oldest = Math.max(...list.map(x => daysSince(stampOf(x)) ?? 0))
-  return { count: list.length, detail: `₱${formatPhp(total)} · oldest ${ago(oldest)}` }
+  return { count: list.length, detail: `₱${formatPhp(total)} in total · the oldest came back ${ago(oldest)}` }
 }
 
 const rows = computed(() => {
@@ -89,22 +89,22 @@ const rows = computed(() => {
   const out = []
   if (isEncoder.value) {
     const r = mineSummary('RETURNED', x => x.reviewed_at || x.updated_at || x.created_at)
-    out.push({ key: 'returned', tone: 'bad', title: r.count === 1 ? 'expense returned to you' : 'expenses returned to you', count: r.count, detail: r.detail ? `${r.detail}. Read the approver's comment, fix and resubmit.` : '', label: 'Fix returned', to: `/expenses?project=${pid}&status=RETURNED` })
+    out.push({ key: 'returned', tone: 'bad', title: r.count === 1 ? '1 expense was returned to you' : `${r.count} expenses were returned to you`, count: r.count, detail: r.detail ? `${r.detail}. Open each one to read the approver's comment, fix it and resubmit.` : '', label: 'Fix returned', to: `/expenses?project=${pid}&status=RETURNED` })
   }
   if (isReviewer.value) {
     const n = counts.PENDING_REVIEW || 0
-    out.push({ key: 'review', tone: 'maroon', title: n === 1 ? 'expense waiting for your review' : 'expenses waiting for your review', count: n, detail: 'Check each receipt, then approve, return or reject.', label: 'Start reviewing', to: `/approvals?project=${pid}` })
+    out.push({ key: 'review', tone: 'maroon', title: n === 1 ? '1 expense is waiting for your review' : `${n} expenses are waiting for your review`, count: n, detail: 'Check each receipt, then approve, return or reject it.', label: 'Start reviewing', to: `/approvals?project=${pid}` })
   }
   const over = items.filter(i => i.status === 'OVER')
   const overBy = over.reduce((sum, i) => sum + Math.max(0, Number(i.used_dost || 0) - Number(i.dost_allotment || 0)) + Math.max(0, Number(i.used_citu || 0) - Number(i.citu_allotment || 0)), 0)
-  out.push({ key: 'over', tone: 'bad', title: over.length === 1 ? 'line item over budget' : 'line items over budget', count: over.length, detail: overBy > 0 ? `₱${formatPhp(overBy)} over the approved amount in total` : over.map(i => i.item_code).join(', '), label: 'See line items', to: `/dashboard?project=${pid}` })
+  out.push({ key: 'over', tone: 'bad', title: over.length === 1 ? '1 line item is over budget' : `${over.length} line items are over budget`, count: over.length, detail: overBy > 0 ? `₱${formatPhp(overBy)} more than the approved amount` : over.map(i => i.item_code).join(', '), label: 'See line items', to: `/dashboard?project=${pid}` })
   const approved = counts.APPROVED || 0
-  out.push({ key: 'ready', tone: 'ok', title: approved === 1 ? 'approved expense ready for Form 3-A' : 'approved expenses ready for Form 3-A', count: approved, detail: 'Not yet in a liquidation report.', label: 'Make a report', to: `/reports?project=${pid}` })
+  out.push({ key: 'ready', tone: 'ok', title: approved === 1 ? '1 approved expense is ready for Form 3-A' : `${approved} approved expenses are ready for Form 3-A`, count: approved, detail: 'They are not in a liquidation report yet.', label: 'Make a report', to: `/reports?project=${pid}` })
   const near = items.filter(i => i.status === 'WARNING')
-  out.push({ key: 'near', tone: 'gold', title: near.length === 1 ? 'line item at 80% or more' : 'line items at 80% or more', count: near.length, detail: near.map(i => i.item_code).join(', '), label: 'See line items', to: `/dashboard?project=${pid}` })
+  out.push({ key: 'near', tone: 'gold', title: near.length === 1 ? '1 line item has used 80% or more of its budget' : `${near.length} line items have used 80% or more of their budget`, count: near.length, detail: near.map(i => i.item_code).join(', '), label: 'See line items', to: `/dashboard?project=${pid}` })
   if (isAdmin.value) {
     const n = emptyProjects.value.length
-    out.push({ key: 'setup', tone: 'slate', title: n === 1 ? 'project with no line-item budget' : 'projects with no line-item budget', count: n, detail: emptyProjects.value.slice(0, 3).map(p => p.project_code).join(', '), label: 'Set budgets', to: `/budgets?project_id=${emptyProjects.value[0]?.id ?? pid}` })
+    out.push({ key: 'setup', tone: 'slate', title: n === 1 ? '1 project has no line-item budget yet' : `${n} projects have no line-item budget yet`, count: n, detail: emptyProjects.value.slice(0, 3).map(p => p.project_code).join(', '), label: 'Set budgets', to: `/budgets?project_id=${emptyProjects.value[0]?.id ?? pid}` })
   }
   return out.filter(r => r.count > 0)
 })
@@ -160,7 +160,6 @@ const health = computed(() => (summary.value?.items || []).slice(0, 6).map(i => 
       <h3>Needs you now</h3>
       <ol v-if="rows.length" class="todo-list">
         <li v-for="(r, i) in rows" :key="r.key" class="todo-row" :class="`tone-${r.tone}`">
-          <span class="todo-count num">{{ r.count }}</span>
           <div class="todo-text">
             <span class="todo-title">{{ r.title }}</span>
             <span v-if="r.detail" class="todo-detail">{{ r.detail }}</span>
@@ -197,24 +196,22 @@ const health = computed(() => (summary.value?.items || []).slice(0, 6).map(i => 
 .todo h3 { margin-bottom: var(--s2); }
 .todo-list { list-style: none; margin: 0; padding: 0; }
 .todo-row {
-  display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; align-items: center; gap: var(--s4);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s4);
   padding: var(--s3) 0 var(--s3) var(--s3); border-left: 3px solid var(--rule-strong);
 }
 .todo-row + .todo-row { border-top: 1px solid var(--rule); }
-.todo-count { font-size: 1.75rem; font-weight: 600; line-height: 1; color: var(--ink); text-align: right; }
 .todo-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.todo-title { font-weight: 600; color: var(--ink); }
+.todo-title { font-weight: 600; font-size: var(--fs-md); color: var(--ink); }
 .todo-detail { font-size: var(--fs-sm); color: var(--muted); }
 .tone-bad { border-left-color: var(--bad); }
-.tone-bad .todo-count { color: var(--bad); }
 .tone-maroon { border-left-color: var(--maroon); }
 .tone-ok { border-left-color: var(--ok); }
 .tone-gold { border-left-color: var(--gold); }
 .tone-slate { border-left-color: var(--slate); }
 .all-clear { margin: 0; color: var(--ink-2); }
 @media (max-width: 560px) {
-  .todo-row { grid-template-columns: 2.75rem minmax(0, 1fr); }
-  .todo-row .btn { grid-column: 2; justify-self: start; }
+  .todo-row { grid-template-columns: minmax(0, 1fr); }
+  .todo-row .btn { justify-self: start; }
 }
 
 .health-link { display: inline-flex; align-items: center; gap: 2px; min-height: 40px; color: var(--maroon); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; }
