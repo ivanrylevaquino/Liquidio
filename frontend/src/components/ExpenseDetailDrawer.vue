@@ -251,7 +251,7 @@ function describe(log) {
 .head { display: flex; justify-content: space-between; align-items: center; }
 .head h3 { color: var(--ink); font-size: 1.125rem; font-weight: 600; margin: 0; }
 .review-bar {
-  position: sticky; bottom: 0; z-index: 1; margin: 0 -1.25rem; padding: var(--s4) 1.25rem;
+  position: sticky; bottom: -20px; z-index: 1; margin: 0 -1.25rem; padding: var(--s4) 1.25rem;
   background: var(--paper); border-top: 1px solid var(--rule-strong); box-shadow: 0 -4px 12px rgba(40, 20, 15, .06);
 }
 .btn-reject { background: transparent; border-color: transparent; color: var(--bad); margin-left: auto; }
