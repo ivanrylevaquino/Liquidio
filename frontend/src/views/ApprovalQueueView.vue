@@ -34,6 +34,20 @@ const EMPTY_TEXT = {
   REJECTED: 'No rejected expenses.',
   LIQUIDATED: 'No expenses liquidated yet.'
 }
+// Next expense this approver can still review, after the open one in the oldest-first list
+const reviewable = computed(() => rows.value.filter(e => e.status === 'PENDING_REVIEW' && e.encoded_by_id !== authStore.user?.id))
+function nextAfter(id) {
+  const list = reviewable.value
+  const i = list.findIndex(e => e.id === id)
+  return (i === -1 ? list.find(e => e.id !== id) : list[i + 1]) || null
+}
+const hasNext = computed(() => !!detailId.value && !!nextAfter(detailId.value))
+function onDone(id, action) {
+  const next = nextAfter(id)
+  if (next) { detailId.value = next.id; return }
+  detailId.value = null
+  notice.value = `Expense #${id} ${{ approve: 'approved', return: 'returned for revision', reject: 'rejected' }[action] || 'updated'}. No more expenses are waiting for you.`
+}
 const allSelected = computed(() => selectable.value.length > 0 && selectable.value.every(e => selected.value.includes(e.id)))
 
 async function load() {
@@ -132,32 +146,32 @@ function fundingText(exp) {
               <th v-if="!projectId">Project</th>
               <th>Date</th>
               <th>Vendor</th>
-              <th>Particulars</th>
-              <th>OR / Invoice</th>
-              <th>Funding</th>
+              <th class="hide-sm">Particulars</th>
+              <th class="hide-sm">OR / Invoice</th>
+              <th class="hide-sm">Funding</th>
               <th class="num">Amount (PHP)</th>
               <th>Compliance</th>
-              <th>Encoded by</th>
+              <th class="hide-sm">Encoded by</th>
               <th v-if="status === 'PENDING_REVIEW'">Waiting</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="e in rows" :key="e.id" class="clickable" :class="{ selected: selected.includes(e.id) }" @click="detailId = e.id">
+            <tr v-for="e in rows" :key="e.id" class="clickable" tabindex="0" :class="{ selected: selected.includes(e.id) }" @click="detailId = e.id" @keydown.enter.self="detailId = e.id">
               <td v-if="status === 'PENDING_REVIEW'" @click.stop>
                 <input type="checkbox" :value="e.id" v-model="selected" :disabled="!selectable.includes(e)" :aria-label="`Select expense ${e.id}`" />
               </td>
               <td v-if="!projectId" class="nowrap">{{ projectCode(e.project_id) }}</td>
               <td class="nowrap">{{ formatDate(e.expense_date) }}</td>
               <td>{{ e.vendor_name || '(blank)' }}</td>
-              <td class="small particulars">{{ e.description || '—' }}</td>
-              <td>{{ e.or_number || '—' }}</td>
-              <td class="small">{{ fundingText(e) }}<span v-if="e.splits.some(s => s.is_overridden)" class="badge badge-warn ml-sm">Override</span></td>
+              <td class="small particulars hide-sm">{{ e.description || '—' }}</td>
+              <td class="hide-sm">{{ e.or_number || '—' }}</td>
+              <td class="small hide-sm">{{ fundingText(e) }}<span v-if="e.splits.some(s => s.is_overridden)" class="badge badge-warn ml-sm">Override</span></td>
               <td class="num">{{ formatPhp(e.total_amount) }}</td>
               <td>
                 <span class="badge" :class="e.is_valid_receipt ? 'badge-ok' : 'badge-flag'">{{ e.is_valid_receipt ? 'Compliant' : 'Flagged' }}</span>
                 <span v-if="!e.receipts.length" class="badge badge-warn ml-sm">No photo</span>
               </td>
-              <td class="small">{{ e.encoded_by_name }}</td>
+              <td class="small hide-sm">{{ e.encoded_by_name }}</td>
               <td v-if="status === 'PENDING_REVIEW'" class="small nowrap" :title="`Submitted ${formatDate(waitingSince(e))}`">{{ formatAge(waitingSince(e)) }}</td>
             </tr>
           </tbody>
@@ -165,7 +179,7 @@ function fundingText(exp) {
       </div>
     </div>
 
-    <ExpenseDetailDrawer v-if="detailId" :expense-id="detailId" review @close="detailId = null" @changed="load" />
+    <ExpenseDetailDrawer v-if="detailId" :expense-id="detailId" review :has-next="hasNext" @close="detailId = null" @changed="load" @done="onDone" />
   </div>
 </template>
 
@@ -174,4 +188,5 @@ function fundingText(exp) {
 .ml-sm { margin-left: 0.3rem; }
 .nowrap { white-space: nowrap; }
 .particulars { max-width: 18rem; }
+@media (max-width: 640px) { .hide-sm { display: none; } }
 </style>

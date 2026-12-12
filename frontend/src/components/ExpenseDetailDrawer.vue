@@ -1,7 +1,7 @@
 <script setup>
 // UC-4.3 detail drawer: receipt image, OCR/validation results, splits, history,
 // and Approve / Return / Reject for reviewers.
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { apiJson } from '../services/api'
 import { useAuthStore } from '../stores/auth'
 import { formatPhp, formatDate, formatDateTime, FUNDING_LABELS } from '../utils/format'
@@ -11,9 +11,11 @@ import DriveLinkBadge from './DriveLinkBadge.vue'
 
 const props = defineProps({
   expenseId: { type: Number, default: null },
-  review: { type: Boolean, default: false }
+  review: { type: Boolean, default: false },
+  // true when the queue has another expense to open after this one
+  hasNext: { type: Boolean, default: false }
 })
-const emit = defineEmits(['close', 'changed', 'edit'])
+const emit = defineEmits(['close', 'changed', 'edit', 'done'])
 const authStore = useAuthStore()
 
 const expense = ref(null)
@@ -24,6 +26,26 @@ const comment = ref('')
 const overrideReason = ref('')
 const busy = ref(false)
 const receiptIndex = ref(0)
+const confirmingReject = ref(false)
+const titleEl = ref(null)
+let opener = null
+
+function focusTitle() { nextTick(() => titleEl.value?.focus()) }
+// Escape closes the drawer; capture + stopImmediatePropagation keeps App.vue's mobile-menu handler from also firing
+function onEscape(e) {
+  if (e.key !== 'Escape') return
+  e.stopImmediatePropagation()
+  emit('close')
+}
+onMounted(() => {
+  opener = document.activeElement
+  window.addEventListener('keydown', onEscape, true)
+  focusTitle()
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onEscape, true)
+  if (opener && document.contains(opener) && typeof opener.focus === 'function') opener.focus()
+})
 
 const receipt = computed(() => expense.value?.receipts?.[receiptIndex.value] || null)
 const canReview = computed(() =>
@@ -58,6 +80,7 @@ async function load() {
   comment.value = ''
   overrideReason.value = ''
   receiptIndex.value = 0
+  confirmingReject.value = false
   try {
     expense.value = await apiJson(`/api/expenses/${props.expenseId}`)
     const h = await apiJson(`/api/expenses/${props.expenseId}/history`)
@@ -66,11 +89,13 @@ async function load() {
     error.value = e.message
   } finally {
     loading.value = false
+    focusTitle()
   }
 }
 watch(() => props.expenseId, load, { immediate: true })
 
 async function act(action) {
+  confirmingReject.value = false
   error.value = ''
   busy.value = true
   try {
@@ -83,6 +108,7 @@ async function act(action) {
     }
     expense.value = await apiJson(`/api/expenses/${props.expenseId}/${action}`, { method: 'POST', body: JSON.stringify(body) })
     emit('changed', expense.value)
+    emit('done', props.expenseId, action)
     const h = await apiJson(`/api/expenses/${props.expenseId}/history`)
     history.value = h.items
   } catch (e) {
@@ -112,7 +138,7 @@ function describe(log) {
   <div class="drawer-backdrop" @click.self="emit('close')">
     <aside class="drawer" role="dialog" aria-modal="true" aria-label="Expense details">
       <div class="head">
-        <h3>{{ title }}</h3>
+        <h3 ref="titleEl" tabindex="-1">{{ title }}</h3>
         <button type="button" class="icon-btn" @click="emit('close')" aria-label="Close">&times;</button>
       </div>
       <div v-if="error" class="alert alert-error">{{ error }}</div>
@@ -224,9 +250,14 @@ function describe(log) {
             <textarea id="rv-override" class="textarea" rows="2" v-model="overrideReason" :disabled="busy"></textarea>
           </div>
           <div class="toolbar mt-md">
-            <button type="button" class="btn btn-primary" :disabled="busy || (!expense.is_valid_receipt && overrideReason.trim().length < 10)" @click="act('approve')">Approve</button>
+            <button type="button" class="btn btn-primary" :disabled="busy || (!expense.is_valid_receipt && overrideReason.trim().length < 10)" @click="act('approve')">{{ hasNext ? 'Approve and next' : 'Approve' }}</button>
             <button type="button" class="btn" :disabled="busy" @click="act('return')">Return for revision</button>
-            <button type="button" class="btn btn-reject" :disabled="busy" @click="act('reject')">Reject</button>
+            <button v-if="!confirmingReject" type="button" class="btn btn-reject" :disabled="busy" @click="confirmingReject = true">Reject</button>
+            <div v-else class="reject-confirm" role="alert">
+              <span>Reject for good? This can't be undone.</span>
+              <button type="button" class="btn btn-danger" :disabled="busy" @click="act('reject')">Yes, reject</button>
+              <button type="button" class="btn" :disabled="busy" @click="confirmingReject = false">Cancel</button>
+            </div>
           </div>
         </section>
       </template>
@@ -256,6 +287,10 @@ function describe(log) {
 }
 .btn-reject { background: transparent; border-color: transparent; color: var(--bad); margin-left: auto; }
 .btn-reject:hover:not(:disabled) { background: var(--bad-tint); }
+.reject-confirm { margin-left: auto; display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); font-size: var(--fs-sm); color: var(--bad); font-weight: 600; }
+.btn-danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+.btn-danger:hover:not(:disabled) { filter: brightness(0.92); }
+.head h3:focus { outline: none; }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
 .history { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.85rem; }
 .history li { display: grid; grid-template-columns: 150px 1fr auto; gap: 0.6rem; }
